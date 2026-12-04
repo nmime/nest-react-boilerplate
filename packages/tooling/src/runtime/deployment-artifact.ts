@@ -173,6 +173,15 @@ export function stageSelectedMigratorManifest(
     dependencies?: Record<string, string>;
     [key: string]: unknown;
   };
+  // The selected closure lockfile is the only version authority. A pinned range here would be a
+  // second copy of the workspace pins that dependency bumps silently leave behind.
+  for (const [dependency, range] of Object.entries(sourceManifest.dependencies ?? {})) {
+    if (range !== '*') {
+      throw new Error(
+        `Migrator manifest dependency "${dependency}" must use "*"; the selected closure lockfile owns its version.`,
+      );
+    }
+  }
   const forbidden =
     closure.provider === 'postgres' ? providerExternalPackages('mongodb') : providerExternalPackages('postgres');
   const dependencies = Object.fromEntries(

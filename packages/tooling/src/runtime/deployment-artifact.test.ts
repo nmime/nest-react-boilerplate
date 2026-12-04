@@ -623,7 +623,7 @@ void describe('deployment artifact closure', () => {
     mkdirSync(join(root, '.nrb/closure'), { recursive: true });
     writeFileSync(
       join(root, 'docker/migrator-package.json'),
-      JSON.stringify({ dependencies: { pg: '1.0.0', mongodb: '1.0.0', jiti: '1.0.0' } }),
+      JSON.stringify({ dependencies: { pg: '*', mongodb: '*', jiti: '*' } }),
     );
     const { environment, application } = writeSelectedRuntimeLock(root, ['pg', 'mongodb'], ['jiti', 'unselected-tool']);
 
@@ -652,6 +652,17 @@ void describe('deployment artifact closure', () => {
           },
         },
       ],
+    );
+    writeFileSync(
+      join(root, 'docker/migrator-package.json'),
+      JSON.stringify({ dependencies: { pg: '0.9.0', jiti: '*' } }),
+    );
+    assert.throws(() => {
+      stageSelectedMigratorManifest(root, artifactRoot, closure('postgres'));
+    }, /Migrator manifest dependency "pg" must use "\*"/u);
+    writeFileSync(
+      join(root, 'docker/migrator-package.json'),
+      JSON.stringify({ dependencies: { pg: '*', mongodb: '*', jiti: '*' } }),
     );
     writeFileSync(join(root, '.nrb/closure/pnpm-lock.yaml'), JSON.stringify(application));
     assert.throws(() => {

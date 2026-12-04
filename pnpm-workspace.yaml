@@ -17,7 +17,7 @@ overrides:
   '@grpc/grpc-js@<1.14.5': '1.14.5'
   '@fastify/static': '10.1.5'
   'better-call': '1.4.0'
-  'better-auth': '1.7.6'
+  'better-auth': '1.7.7'
   'drizzle-orm': '0.45.3'
   'find-my-way': '9.9.0'
   'kysely': '0.29.6'
@@ -45,9 +45,9 @@ overrides:
   'path-to-regexp@>=8.0.0 <9.0.0': '8.4.2'
   'serialize-javascript': '7.1.2'
   'postcss': '8.5.28'
-  'follow-redirects': '1.16.0'
+  'follow-redirects': '1.16.3'
   'axios': '1.20.0'
-  'fast-uri': '3.1.8'
+  'fast-uri': '3.1.9'
   # `@nestjs/platform-fastify` resolves its own Fastify range, so the direct
   # dependency bump alone leaves a vulnerable copy in the tree.
   'fastify@<5.12.1': '5.12.5'
@@ -59,11 +59,11 @@ overrides:
   'brace-expansion@>=4.0.0 <6.0.0': '5.0.12'
   'yaml': '2.9.1'
   'ajv@>=7.0.0 <9.0.0': '8.20.0'
-  'ws': '8.22.0'
+  'ws': '8.23.1'
   'tmp@<0.2.7': '0.2.7'
   'uuid@<11.1.1': '11.1.1'
   'undici@<7.29.1': '7.30.0'
-  'undici@>=8.0.0 <8.10.2': '8.11.2'
+  'undici@>=8.0.0 <8.12.2': '8.12.4'
   'happy-dom@>=15.10.0 <20.10.6': '20.14.5'
   'esbuild@<=0.24.2': '0.28.2'
   'form-data@<4.0.6': '4.0.6'
@@ -71,17 +71,17 @@ overrides:
   '@opentelemetry/core@<2.8.0': '2.11.0'
   'multer@>=2.0.0-alpha.1 <2.2.0': '2.4.0'
   'nanoid@<3.3.18': '3.3.19'
-  'dompurify@<=3.4.12': '3.4.16'
+  'dompurify@<3.5.0': '3.5.1'
   'webpack-dev-server@<5.2.5': '5.2.6'
   'http-proxy-middleware@>=2.0.0 <2.0.10': '2.0.10'
   # The pinned shadcn CLI brings an MCP SDK range that still resolves the
   # vulnerable v1 Node adapter. Keep its dev-tool dependency on a mature
   # patched adapter while the SDK range catches up.
   '@hono/node-server': '2.1.1'
-  'hono@<4.13.5': '4.13.10'
-  'ip-address@<=10.5.0': '10.7.2'
+  'hono@<4.13.16': '4.13.23'
+  'ip-address@<10.7.4': '10.7.7'
   'smol-toml@<=1.7.0': '1.9.0'
-  'decode-uri-component@<0.5.0': '0.5.0'
+  'decode-uri-component@<0.5.1': '0.5.1'
   'devalue@<5.9.1': '5.9.4'
   '@xmldom/xmldom@<0.9.0': '0.8.15'
   '@xmldom/xmldom@>=0.9.0': '0.9.12'
@@ -96,6 +96,20 @@ overrides:
   # disclosure). Astro and cacheable-request still resolve <=4.2.0 through
   # their ^4.1.0 ranges, which the fix satisfies.
   'http-cache-semantics@<=4.2.0': '4.3.0'
+  # December 4 refresh: lift transitive copies that Expo, Metro, Vike,
+  # TanStack Router, mobx-tanstack-query and the tooling CLIs still resolve
+  # below their first patched release, staying inside each package's major.
+  'compression@<1.8.2': '1.8.2'
+  'cross-spawn@>=7.0.0 <7.1.0': '7.1.2'
+  'node-forge@<1.4.4': '1.4.4'
+  'seroval@<1.6.11': '1.6.12'
+  'shell-quote@>=1.8.4 <1.11.0': '1.11.0'
+  'source-map-js@<1.2.2': '1.2.4'
+  'terser@>=5.0.0 <5.51.3': '5.51.4'
+  'vite@>=8.0.0 <8.1.6': '8.1.7'
+  'vite@>=8.3.0 <8.3.3': '8.3.8'
+  'sharp@<0.35.5': '0.35.5'
+  'zod@>=4.0.0 <4.6.6': '4.6.7'
 
 peerDependencyRules:
   allowedVersions:
@@ -157,6 +171,21 @@ auditConfig:
   ignoreGhsas:
     - GHSA-86w9-cpqp-85rv
     - GHSA-vfj7-8cjw-p6xm
+    # Fixed only across a major boundary that the pinned dependents cannot take:
+    # - GHSA-mrhx-c7xc-m3w5: zod 3 has no patched release; only Expo CLI and
+    #   Expo Router build tooling resolve zod 3. Every zod 4 copy is lifted to a
+    #   patched release by the override above.
+    # - GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c (glob) and
+    #   GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (minimatch): patched only in
+    #   glob 13.0.7/14.0.6 and minimatch 11, while Expo, testcontainers'
+    #   archiver and @fastify/static/@fastify/otel pin older majors. Every
+    #   pattern they evaluate is repository or deployment configuration, never
+    #   request input.
+    - GHSA-mrhx-c7xc-m3w5
+    - GHSA-3g3m-2fjr-6pw4
+    - GHSA-qxr8-q827-836c
+    - GHSA-g3hv-75wg-m249
+    - GHSA-c859-jr93-m5j4
 
 # Keep dependency reconciliation explicit. The pnpm resolver otherwise attempts an
 # implicit install before every script, which makes local and CI runs mutate

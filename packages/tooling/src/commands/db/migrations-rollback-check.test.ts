@@ -17,7 +17,8 @@ describe("db migrations rollback check", () => {
   });
 
   it("keeps the rollback check scoped to a disposable Testcontainers database", () => {
-    assert.match(source, /new PostgreSqlContainer\("postgres:17\.11-alpine"\)\.start\(\)/);
+    // The disposable database image stays digest-pinned like every other datastore image.
+    assert.match(source, /new PostgreSqlContainer\("postgres:17\.11-alpine@sha256:[0-9a-f]{64}"\)\.start\(\)/);
     assert.match(source, /DATABASE_URL: container\.getConnectionUri\(\)/);
     assert.match(source, /POSTGRES_SSL: "false"/);
     assert.match(source, /await migrator\.down\(\{ to: 0 \}\)/);

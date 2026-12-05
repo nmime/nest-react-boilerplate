@@ -49,7 +49,7 @@
     "sharp": "0.35.5",
     "tsconfig-paths": "4.2.0",
     "yaml": "2.9.1",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "generators": "./generators.json",
   "exports": {

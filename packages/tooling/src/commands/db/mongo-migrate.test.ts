@@ -63,15 +63,16 @@ describe("MongoDB migration environment", () => {
     };
     const nestCommon = workspace.dependencies?.["@nestjs/common"];
     const nestCore = workspace.dependencies?.["@nestjs/core"];
-    assert.equal(manifest.dependencies?.mongodb, workspace.dependencies?.mongodb);
-    assert.equal(manifest.dependencies?.["mongodb-connection-string-url"], workspace.dependencies?.["mongodb-connection-string-url"]);
-    assert.equal(typeof nestCommon, "string");
-    assert.equal(nestCommon, nestCore);
-    assert.equal(manifest.dependencies?.["@nestjs/common"], nestCommon);
+    // Versions come from the selected closure lockfile at stage time; the manifest only names the
+    // closure, so the workspace pins are the single version authority.
+    for (const dependency of ["mongodb", "mongodb-connection-string-url", "@nestjs/common", "@nestjs/core"]) {
+      assert.equal(manifest.dependencies?.[dependency], "*", `migrator must list ${dependency} without a second version pin`);
+      assert.equal(typeof workspace.dependencies?.[dependency], "string", `workspace must pin ${dependency}`);
+    }
     assert.equal(
-      manifest.dependencies?.["@nestjs/core"],
+      nestCommon,
       nestCore,
-      "migrator must pin @nestjs/core with @nestjs/common so @mikro-orm/nestjs cannot resolve a mismatched core",
+      "workspace must pin @nestjs/core with @nestjs/common so @mikro-orm/nestjs cannot resolve a mismatched core",
     );
   });
 

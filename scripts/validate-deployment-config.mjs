@@ -277,16 +277,19 @@ const nestCommon = workspacePackage.dependencies?.['@nestjs/common'];
 const nestCore = workspacePackage.dependencies?.['@nestjs/core'];
 assert.equal(typeof nestCommon, 'string', 'workspace must pin @nestjs/common');
 assert.equal(nestCommon, nestCore, 'workspace @nestjs/common and @nestjs/core must share one version');
-assert.equal(
-  migratorPackage.dependencies?.['@nestjs/common'],
-  nestCommon,
-  'migrator @nestjs/common must match the workspace Nest version',
-);
-assert.equal(
-  migratorPackage.dependencies?.['@nestjs/core'],
-  nestCore,
-  'migrator @nestjs/core must match the workspace Nest version so @mikro-orm/nestjs cannot resolve a mismatched core',
-);
+for (const [dependency, range] of Object.entries(migratorPackage.dependencies ?? {})) {
+  assert.equal(
+    range,
+    '*',
+    `migrator ${dependency} must not pin a version; stage-migrator resolves it from the selected closure lockfile`,
+  );
+}
+for (const dependency of ['@nestjs/common', '@nestjs/core']) {
+  assert.ok(
+    Object.hasOwn(migratorPackage.dependencies ?? {}, dependency),
+    `migrator must list ${dependency} so @mikro-orm/nestjs cannot resolve a mismatched core`,
+  );
+}
 has(migratorStage, 'USER 1000:1000', 'migrator image defaults to the numeric non-root node user');
 has(
   migratorStage,

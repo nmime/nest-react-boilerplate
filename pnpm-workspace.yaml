@@ -15,14 +15,14 @@ overrides:
   'react-dom': '19.2.3'
   # September 17 mature fix for GHSA-m9gg-hp2v-232j and GHSA-f596-whhp-79r4.
   '@grpc/grpc-js@<1.14.5': '1.14.5'
-  '@fastify/static': '10.1.5'
+  '@fastify/static': '10.1.12'
   'better-call': '1.4.0'
-  'better-auth': '1.7.7'
-  'drizzle-orm': '0.45.3'
+  'better-auth': '1.7.27'
+  'drizzle-orm': '0.45.4'
   'find-my-way': '9.9.0'
   'kysely': '0.29.6'
   'typescript': '6.0.3'
-  '@types/node': '24.19.0'
+  '@types/node': '24.19.2'
   '@react-native/metro-config': '0.86.3'
   # The 0.84.5 patch replaces Metro's vulnerable image-size 1 parser while
   # retaining the React Native / Expo 0.84 API line.
@@ -31,12 +31,12 @@ overrides:
   'metro-transform-worker@0.84.4': '0.84.5'
   '@expo/dom-webview': '57.0.1'
   'rxjs': '7.8.2'
-  'tslib': '2.8.1'
-  '@nestjs/common': '12.1.1'
-  '@nestjs/core': '12.1.1'
-  '@nestjs/platform-fastify': '12.1.1'
-  '@nestjs/platform-express': '12.1.1'
-  '@nestjs/testing': '12.1.1'
+  'tslib': '2.9.1'
+  '@nestjs/common': '12.6.0'
+  '@nestjs/core': '12.6.0'
+  '@nestjs/platform-fastify': '12.6.0'
+  '@nestjs/platform-express': '12.6.0'
+  '@nestjs/testing': '12.6.0'
   'lodash': '4.18.1'
   'brace-expansion@<2.0.0': '5.0.12'
   'brace-expansion@>=2.0.0 <3.0.0': '5.0.12'
@@ -44,7 +44,7 @@ overrides:
   'picomatch@>=4.0.0 <5.0.0': '4.0.7'
   'path-to-regexp@>=8.0.0 <9.0.0': '8.4.2'
   'serialize-javascript': '7.1.2'
-  'postcss': '8.5.28'
+  'postcss': '8.5.33'
   'follow-redirects': '1.16.3'
   'axios': '1.20.0'
   'fast-uri': '3.1.9'
@@ -119,7 +119,7 @@ peerDependencyRules:
     # jsx-a11y 6.10.2 still caps its peer range at ESLint 9. The plugin only uses
     # the stable rule/flat-config surface, and the repo lints clean on ESLint 10,
     # so pin the tested edge instead of holding the workspace back a major.
-    'eslint-plugin-jsx-a11y>eslint': '10.11.0'
+    'eslint-plugin-jsx-a11y>eslint': '10.15.0'
 
 packageExtensions:
   '@nx/react@23.2.1':
@@ -133,7 +133,7 @@ packageExtensions:
   '@tokenizer/inflate@0.4.1':
     dependencies:
       supports-color: '10.2.2'
-  '@stryker-mutator/core@10.0.0':
+  '@stryker-mutator/core@10.1.1':
     # Stryker dynamically imports TypeScript without declaring it.
     dependencies:
       typescript: 6.0.3
@@ -181,9 +181,14 @@ auditConfig:
     #   archiver and @fastify/static/@fastify/otel pin older majors. Every
     #   pattern they evaluate is repository or deployment configuration, never
     #   request input.
+    # - GHSA-c6wh-w8c3-cv3g (glob absolute `ignore` bypass when root/cwd
+    #   contains braces): patched only in glob 14.0.6, with no 7.x/10.x/13.x
+    #   backport, and reached through the same pinned older-major dependents.
+    #   The same repository/deployment-configuration-only reasoning applies.
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-3g3m-2fjr-6pw4
     - GHSA-qxr8-q827-836c
+    - GHSA-c6wh-w8c3-cv3g
     - GHSA-g3hv-75wg-m249
     - GHSA-c859-jr93-m5j4
 

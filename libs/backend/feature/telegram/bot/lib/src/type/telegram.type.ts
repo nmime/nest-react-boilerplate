@@ -1,5 +1,5 @@
 import type { Api, Context, SessionFlavor } from 'grammy';
-import type { UserFromGetMe } from 'grammy/types';
+import type { BotFullInfo } from 'grammy/types';
 import type { HydrateFlavor } from '@grammyjs/hydrate';
 import type { MenuFlavor } from '@grammyjs/menu';
 import type { ConversationFlavor } from '@grammyjs/conversations';
@@ -85,7 +85,7 @@ export interface TelegramBotConfig {
     timeFrameMs: number;
     limit: number;
   };
-  botInfo?: UserFromGetMe;
+  botInfo?: BotFullInfo;
 }
 
 export interface TelegramBotDependencies {

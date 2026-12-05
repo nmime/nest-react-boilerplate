@@ -199,8 +199,6 @@ assert.ok(
   'package.json e2e aggregates must exclude fullstack-e2e; the Docker-managed Playwright suite rejects forwarded flags and needs a Compose stack',
 );
 
-
-
 // The reporter itself owns the behaviour the per-workflow contracts used to
 // assert inline.
 const scheduledFailureAction = readFileSync(
@@ -213,8 +211,6 @@ for (const required of ['gh issue create', 'gh issue comment', 'gh issue reopen'
     `scheduled-failure reporter missing required contract: ${required}`,
   );
 }
-
-
 
 for (const required of [
   'Build every setup-selected release image',
@@ -356,7 +352,7 @@ for (const required of [
   // or relocated downstream degrades the job to the bare default rule set without a word.
   `--config ${gitleaksProductConfigPath}`,
   'node:24.21.0-alpine',
-  'mcr.microsoft.com/playwright:v1.63.0-noble',
+  'mcr.microsoft.com/playwright:v1.65.1-noble',
   'docker:29.4.0-dind',
   'postgres:17.11-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24',
   'docker-cli-compose',
@@ -524,7 +520,6 @@ assert.equal(
   'GitLab releases must target the checked-out GitLab repository',
 );
 
-
 // Every runtime lane starts the stack through one composite action. Keeping the
 // start sequence in a single place is the fix for quality-presets and
 // spec-assurance-nightly having drifted away from ci.yml's retry and then
@@ -565,9 +560,6 @@ assert.ok(
   'quality:visual must run the cross-browser/mobile visual regression matrix',
 );
 
-
-
-
 for (const forbidden of [
   'profiles: mongodb,postgres',
   'profiles: postgres,mongodb',
@@ -575,9 +567,7 @@ for (const forbidden of [
   'COMPOSE_PROFILES: postgres,mongodb',
 ]) {
   assert.ok(!ci.includes(forbidden), `ci.yml must not enable both database providers in one lane: ${forbidden}`);
-
 }
-
 
 for (const required of ['pnpm run tooling:install', 'Install clean product-selected closure']) {
   assert.ok(

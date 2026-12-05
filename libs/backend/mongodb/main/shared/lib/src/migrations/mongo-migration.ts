@@ -182,10 +182,7 @@ export async function ensureIndex(
   keys: Readonly<Record<string, 1 | -1>>,
   options: { readonly name: string; readonly unique?: boolean; readonly expireAfterSeconds?: number },
 ): Promise<void> {
-  await collection.createIndex(keys, {
-    ...options,
-    commitQuorum: 'votingMembers',
-  });
+  await collection.createIndex(keys, { ...options }, { commitQuorum: 'votingMembers' });
 }
 
 export async function assertIndex(

@@ -4,7 +4,7 @@
     "@astrojs/mdx": "8.1.6",
     "@astrojs/react": "7.1.9",
     "@astrojs/sitemap": "3.7.6",
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "astro": "7.4.13",
     "react": "19.2.3",
     "react-dom": "19.2.3"

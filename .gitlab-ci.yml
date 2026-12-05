@@ -198,7 +198,7 @@ contract-validation:
 
 spec-evidence:
   stage: test
-  image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+  image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
   needs:
     - fast-check
   variables:
@@ -361,7 +361,7 @@ mongodb-validation:
 
 e2e-tests:
   stage: e2e
-  image: mcr.microsoft.com/playwright:v1.63.0-noble
+  image: mcr.microsoft.com/playwright:v1.65.1-noble
   before_script:
     - corepack enable pnpm
     - corepack prepare pnpm@$PNPM_VERSION --activate
@@ -446,7 +446,7 @@ docker-fullstack-mongodb:
 
 storybook-tests:
   stage: test
-  image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+  image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
   before_script:
     - corepack enable pnpm
     - corepack prepare pnpm@$PNPM_VERSION --activate
@@ -474,7 +474,7 @@ storybook-tests:
 # `storybook-tests:`, and this job legitimately pins COMPOSE_PROFILES.
 ops-gates:
   stage: e2e
-  image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+  image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
   needs:
     - docker-smoke-test
   services:
@@ -560,7 +560,7 @@ ops-gates:
 
 visual-regression-matrix:
   stage: test
-  image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+  image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
   before_script:
     - corepack enable pnpm
     - corepack prepare pnpm@$PNPM_VERSION --activate
@@ -582,7 +582,7 @@ visual-regression-matrix:
 # executor of the `nightly` lane.
 spec-evidence-nightly:
   stage: reports
-  image: mcr.microsoft.com/playwright:v1.63.0-noble@sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27
+  image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
   services:
     - docker:29.4.0-dind
   variables:
@@ -663,7 +663,7 @@ spec-evidence-nightly:
 # its GitHub twin's workflow_dispatch trigger.
 spec-evidence-runtime:
   stage: reports
-  image: mcr.microsoft.com/playwright:v1.63.0-noble
+  image: mcr.microsoft.com/playwright:v1.65.1-noble
   before_script:
     - corepack enable pnpm
     - corepack prepare pnpm@$PNPM_VERSION --activate

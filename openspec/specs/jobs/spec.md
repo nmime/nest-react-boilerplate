@@ -35,6 +35,21 @@ hold the same job at the same time, and a worker that lost a job SHALL NOT chang
 - **WHEN** a worker stops without a word while it runs a job
 - **THEN** the job returns to the queue after its lease has ended and another worker runs it
 
+#### Scenario: The database host vanishes
+
+- **WHEN** the database stops answering without closing the connections of a worker
+- **THEN** the worker gives up on the query after a limited time and claims jobs again once the database is back
+
+### Requirement: Bulk jobs do not delay the others
+
+Jobs that come in large numbers SHALL be marked as bulk. A worker SHALL start other due jobs first. A worker that may run several
+jobs at a time SHALL keep one place free of bulk jobs.
+
+#### Scenario: A password e-mail during a broadcast
+
+- **WHEN** thousands of deliveries are due and somebody asks for a password reset
+- **THEN** the e-mail with the link does not wait for any of these deliveries
+
 ### Requirement: Failures are tried again with growing pauses
 
 A failed job SHALL run again after a pause that grows with each attempt. After its last attempt it SHALL be marked dead with the

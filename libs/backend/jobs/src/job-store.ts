@@ -2,6 +2,8 @@ import { sql } from '@app/database';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 
+/** A little more than the server allows a statement. Without it a database host that vanished stops the worker. */
+const queryLimitMs = 35_000;
 /** Longer than any pause of a healthy worker, which renews three times within it. */
 export const leaseMs = 60_000;
 const purgeBatch = 1000;
@@ -11,6 +13,7 @@ export interface ClaimedJob {
   id: string;
   name: string;
   payload: unknown;
+  bulk: boolean;
   /** Number of this run, counting from 1. */
   attempt: number;
   leaseToken: string;
@@ -24,20 +27,23 @@ export interface ClaimedJob {
 export class JobStore {
   constructor(private readonly em: EntityManager) {}
 
-  /** Takes up to `limit` due jobs of the given names. Workers that claim at the same moment get different jobs. */
-  claim(names: readonly string[], limit: number): Promise<ClaimedJob[]> {
+  /**
+   * Takes up to `limit` due jobs of the given names, either bulk ones or the others. Workers that claim at the same
+   * moment get different jobs.
+   */
+  claim(names: readonly string[], bulk: boolean, limit: number): Promise<ClaimedJob[]> {
     return this.query<ClaimedJob>(
       `with due as materialized (
          select id from jobs
-         where state = 'pending' and run_at <= now() and name in (?)
+         where state = 'pending' and bulk = ? and run_at <= now() and name in (?)
          order by run_at limit ? for update skip locked
        )
        update jobs
        set state = 'running', attempts = attempts + 1,
            lease_token = gen_random_uuid(), lease_until = now() + ? * interval '1 millisecond'
        from due where jobs.id = due.id
-       returning jobs.id, name, payload, attempts as attempt, lease_token as "leaseToken"`,
-      [names, limit, leaseMs],
+       returning jobs.id, name, payload, bulk, attempts as attempt, lease_token as "leaseToken"`,
+      [bulk, names, limit, leaseMs],
     );
   }
 
@@ -108,9 +114,12 @@ export class JobStore {
     return rows.length > 0;
   }
 
-  /** A fork never sits in a caller's transaction: the queue's own bookkeeping commits statement by statement. */
+  /**
+   * A fork never sits in a caller's transaction: the queue's own bookkeeping commits statement by statement. After
+   * the time limit the connection stays out of the pool until its query ends.
+   */
   private query<Row extends object>(text: string, params?: readonly unknown[]): Promise<Row[]> {
-    return sql<Row>(this.em.fork(), text, params);
+    return sql<Row>(this.em.fork({ signal: AbortSignal.timeout(queryLimitMs) }), text, params);
   }
 }
 

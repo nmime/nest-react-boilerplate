@@ -9,6 +9,31 @@ it('handles an update once', async () => {
   expect(telegram.callsOf('sendMessage')).toHaveLength(1);
 });
 
+it('leaves an update to Telegram until somebody has handled it', async () => {
+  const { processor, message, telegram, redis } = createBotFixture();
+  const update = message('/help');
+  // Another process took it, or this one did and died.
+  const mark = `telegram:update:42:${update.update_id}`;
+  redis.state.values.set(mark, 'claimed');
+  await expect(processor.accept(update)).rejects.toMatchObject({ status: 503 });
+  expect(telegram.callsOf('sendMessage')).toHaveLength(0);
+
+  redis.state.values.delete(mark);
+  const claim = vi.spyOn(redis.asRedis, 'setIfAbsent');
+  const remember = vi.spyOn(redis.asRedis, 'set');
+  await processor.accept(update);
+  expect(claim).toHaveBeenCalledWith(mark, 'claimed', 60_000);
+  expect(remember).toHaveBeenCalledExactlyOnceWith(mark, 'handled', 2 * 86_400_000);
+  expect(telegram.callsOf('sendMessage')).toHaveLength(1);
+});
+
+it('confirms a handled update also when it cannot remember it', async () => {
+  const { processor, message, telegram, redis } = createBotFixture();
+  vi.spyOn(redis.asRedis, 'set').mockRejectedValue(new Error('Redis is away'));
+  await processor.accept(message('/help'));
+  expect(telegram.callsOf('sendMessage')).toHaveLength(1);
+});
+
 it('does not take an update it cannot remember, or before Telegram told it who it is', async () => {
   const { processor, message, telegram, redis } = createBotFixture();
   const update = message('/help');

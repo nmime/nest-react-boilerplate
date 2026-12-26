@@ -39,12 +39,13 @@ export class JobQueue {
       job.name,
       key,
       encodePayload(job, payload),
+      job.bulk,
       runAt,
     ]);
     const added = await sql(
       em,
-      `insert into jobs (id, name, key, payload, run_at)
-       values ${rows.map(() => '(?, ?, ?, ?::jsonb, coalesce(?::timestamptz, now()))').join(', ')}
+      `insert into jobs (id, name, key, payload, bulk, run_at)
+       values ${rows.map(() => '(?, ?, ?, ?::jsonb, ?, coalesce(?::timestamptz, now()))').join(', ')}
        on conflict (name, key) where finished_at is null do nothing
        returning id`,
       rows.flat(),

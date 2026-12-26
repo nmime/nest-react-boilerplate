@@ -100,10 +100,11 @@ export class Migration20261226000000Baseline extends Migration {
       create table jobs (
         id uuid not null,
         name text not null,
-        key text null,
+        key text collate "C" null,
         payload jsonb not null,
         state text not null default 'pending',
         attempts int not null default 0,
+        bulk boolean not null default false,
         run_at timestamptz not null default now(),
         lease_token uuid null,
         lease_until timestamptz null,
@@ -114,7 +115,7 @@ export class Migration20261226000000Baseline extends Migration {
       )`);
     // Unfinished means pending or running.
     this.addSql('create unique index uq__jobs__name_key on jobs (name, key) where finished_at is null');
-    this.addSql(`create index ix__jobs__run_at on jobs (run_at) where state = 'pending'`);
+    this.addSql(`create index ix__jobs__bulk_run_at on jobs (bulk, run_at) where state = 'pending'`);
     this.addSql(`create index ix__jobs__lease_until on jobs (lease_until) where state = 'running'`);
     this.addSql(`create index ix__jobs__finished_at on jobs (finished_at) where state = 'done'`);
     this.addSql('create index ix__jobs__state_id on jobs (state, id)');

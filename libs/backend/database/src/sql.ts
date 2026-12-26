@@ -11,7 +11,8 @@ export async function sql<Row extends object>(
   text: string,
   params: readonly unknown[] = [],
 ): Promise<Row[]> {
-  return em.execute<Row[]>(text, [...params]);
+  // Without parameters the ORM sends the text as it is.
+  return em.execute<Row[]>(params.length > 0 ? text : text.replaceAll('\\?', '?'), [...params]);
 }
 
 /** For `ilike`: the text itself anywhere in the column. `%`, `_` and `\` lose their special meaning. */

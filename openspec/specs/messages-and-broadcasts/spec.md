@@ -27,6 +27,11 @@ blocked the bot. Temporary failures SHALL be tried again.
 - **WHEN** Telegram answers that the bot is blocked by the recipient
 - **THEN** the message is not tried again
 
+#### Scenario: The mail server refuses the sender
+
+- **WHEN** the mail server refuses the configured sender address
+- **THEN** the message is tried again, because the recipient is not the reason
+
 ### Requirement: Telegram decides the pace
 
 The worker SHALL limit how fast it sends to Telegram and SHALL wait as long as Telegram asks.
@@ -74,6 +79,17 @@ A broadcast SHALL show how many deliveries exist, arrived and failed. It SHALL b
 - **WHEN** one delivery is refused for good and all others arrive
 - **THEN** the broadcast is marked sent with one failed delivery
 
+#### Scenario: A worker dies after a delivery was counted
+
+- **WHEN** a delivery was counted as arrived and its job is given up afterwards
+- **THEN** it still counts as arrived
+
+#### Scenario: Creating the deliveries fails for good
+
+- **WHEN** the job that creates the deliveries is dead
+- **THEN** the broadcast stays in sending, the list of jobs shows the dead job with the id of the broadcast as its key, and starting
+  it again continues the broadcast
+
 ### Requirement: A broadcast can be stopped
 
 An administrator SHALL be able to stop a broadcast that is being sent. Deliveries that have not started SHALL NOT be sent, and a
@@ -83,3 +99,13 @@ stopped broadcast SHALL NOT continue. Sending and stopping SHALL write audit eve
 
 - **WHEN** an administrator stops a broadcast after half of the deliveries
 - **THEN** the waiting deliveries are dropped and the counts of the finished ones stay
+
+### Requirement: No update of the bot is lost
+
+The bot SHALL confirm an update to Telegram only after it was handled. An update that is confirmed SHALL NOT be handled again. An
+error in the answer to an update SHALL NOT make Telegram send it again.
+
+#### Scenario: The bot dies while it handles an update
+
+- **WHEN** the process ends before an update was handled and Telegram sends it again
+- **THEN** the update is refused as long as the first attempt may still run, and is handled after that

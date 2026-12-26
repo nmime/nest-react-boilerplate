@@ -56,7 +56,8 @@ export function ormOptions({ url, poolMax, entities, limits }: OrmSettings): Opt
     ensureDatabase: false,
     pool: { max: poolMax },
     // The connect timeout also limits how long a query waits for a free connection of the pool.
-    driverOptions: { connectionTimeoutMillis: 10_000, keepAlive: true, ...limits },
+    // Without the delay the system waits two hours before it finds out that an answer will never come.
+    driverOptions: { connectionTimeoutMillis: 10_000, keepAlive: true, keepAliveInitialDelayMillis: 10_000, ...limits },
     loggerFactory: (options) => new OrmLogger(options),
   });
 }

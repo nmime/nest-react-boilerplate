@@ -14,7 +14,7 @@ describe('databaseConfig', () => {
 
   it.each([
     'postgres://u:p@db/app',
-    'postgresql://u:p@db:6432/app?sslmode=verify-full&sslrootcert=/ca.pem',
+    'postgresql://u:p@db:5432/app?sslmode=verify-full&sslrootcert=/ca.pem',
     'postgresql://u:p@db/app?sslmode=disable',
   ])('accepts %s', (url) => {
     expect(load(url)).toBe(url);

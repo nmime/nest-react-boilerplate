@@ -229,6 +229,28 @@ describe('broadcasts', { timeout: 60_000 }, () => {
     expect(audit).toEqual([{ action: 'broadcast.sent' }, { action: 'broadcast.canceled' }]);
   });
 
+  it('takes back only the deliveries of the canceled broadcast', async () => {
+    await addUsers(3);
+    const [canceled, other] = [await send(), await send()];
+    await fanOut(canceled);
+    await fanOut(other);
+    expect((await call('POST', `/${canceled}/cancel`)).statusCode).toBe(200);
+    const left = await sql<{ key: string }>(database.em(), `select key from jobs where name = 'broadcasts.deliver'`);
+    expect(left.map(({ key }) => key.split(':')[0])).toEqual([other, other, other]);
+  });
+
+  it('shows a fan-out that was given up among the jobs, where it can be started again', async () => {
+    await addUsers(1);
+    const id = await send();
+    await sql(database.em(), `update jobs set state = 'dead', finished_at = now()`);
+    role = 'owner';
+    const { items } = (await app.inject('/api/admin/jobs?state=dead')).json();
+    expect(items).toMatchObject([{ name: 'broadcasts.fan-out', key: id }]);
+    expect((await app.inject({ method: 'POST', url: `/api/admin/jobs/${items[0].id}/retry` })).statusCode).toBe(200);
+    await startWorker();
+    await until(id, { status: 'sent', deliveries: { total: 1, delivered: 1 } });
+  });
+
   it('is not held up by an earlier broadcast that cannot be sent, and can repeat that one', async () => {
     await addUsers(3);
     email.mockImplementation(async ({ data }) => {

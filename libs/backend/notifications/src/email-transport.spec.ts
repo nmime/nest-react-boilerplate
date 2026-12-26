@@ -22,6 +22,10 @@ it.each([
 it.each([
   ['greylisting', { code: 'EENVELOPE', command: 'RCPT TO', responseCode: 451, response: '451 4.7.1 later' }],
   ['a wrong password in the settings', { code: 'EAUTH', command: 'AUTH PLAIN', responseCode: 535, response: '535 no' }],
+  [
+    'a sender that the server refuses',
+    { code: 'EENVELOPE', command: 'MAIL FROM', responseCode: 550, response: '550 5.7.1 domain not verified' },
+  ],
   ['a server that is away', { code: 'ESOCKET', command: 'CONN' }],
 ])('tries again after %s', (_, fields) => {
   expect(emailFailure(smtpError(fields))).not.toBeInstanceOf(PermanentFailure);

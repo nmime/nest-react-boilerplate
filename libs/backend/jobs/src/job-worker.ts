@@ -26,6 +26,7 @@ export class JobWorker implements OnApplicationBootstrap, BeforeApplicationShutd
   private readonly logger = new Logger(JobWorker.name);
   private readonly handlers = new Map<string, JobHandler>();
   private readonly active = new Set<Promise<void>>();
+  private activeBulk = 0;
   private readonly stopping = new AbortController();
   private readonly killing = new AbortController();
   private wake = Promise.withResolvers<void>();
@@ -61,10 +62,8 @@ export class JobWorker implements OnApplicationBootstrap, BeforeApplicationShutd
     const names = [...this.handlers.keys()];
     while (!this.stopping.signal.aborted) {
       this.wake = Promise.withResolvers();
-      const free = this.config.JOBS_CONCURRENCY - this.active.size;
       try {
-        const claimed = free > 0 ? await this.store.claim(names, free) : [];
-        claimed.forEach((job) => this.start(job));
+        await this.claim(names);
       } catch (error) {
         this.logger.error('Could not claim jobs', error);
       }
@@ -74,7 +73,19 @@ export class JobWorker implements OnApplicationBootstrap, BeforeApplicationShutd
     }
   }
 
+  /** Bulk jobs fill what the others leave, except for the last slot: there the next urgent job starts at once. */
+  private async claim(names: readonly string[]): Promise<void> {
+    const slots = this.config.JOBS_CONCURRENCY;
+    const take = async (bulk: boolean, limit: number) => {
+      if (limit < 1) return;
+      for (const job of await this.store.claim(names, bulk, limit)) this.start(job);
+    };
+    await take(false, slots - this.active.size);
+    await take(true, Math.min(slots - this.active.size, Math.max(1, slots - 1) - this.activeBulk));
+  }
+
   private start(job: ClaimedJob): void {
+    if (job.bulk) this.activeBulk += 1;
     const run = requestContext
       .detached(() => this.run(job))
       .catch((error: unknown) => {
@@ -83,6 +94,7 @@ export class JobWorker implements OnApplicationBootstrap, BeforeApplicationShutd
       })
       .finally(() => {
         this.active.delete(run);
+        if (job.bulk) this.activeBulk -= 1;
         this.wake.resolve();
       });
     this.active.add(run);

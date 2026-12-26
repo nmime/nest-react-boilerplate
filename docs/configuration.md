@@ -49,15 +49,20 @@ Hardened mode also writes logs as JSON, listens on all addresses, hides the API 
 Details:
 
 - `DATABASE_URL`: TLS is part of the URL. Use `?sslmode=verify-full`, with `&sslrootcert=/path/ca.pem` for a private
-  authority. Without `sslmode` the connection is plain. `prefer`, `allow` and `verify-ca` are refused.
+  authority. Without `sslmode` the connection is plain. `prefer`, `allow` and `verify-ca` are refused. PgBouncer needs
+  [settings of its own](deployment.md#pgbouncer).
 - `DATABASE_POOL_MAX`: per process. The sum over all replicas must stay below `max_connections` of the server.
+- `JOBS_CONCURRENCY`: handlers at the same time in one worker; also the number of SMTP connections it may open. With 2 or
+  more, a broadcast leaves one slot free for other jobs. Keep it below `DATABASE_POOL_MAX`.
 - `TRUST_PROXY`: the addresses whose `X-Forwarded-For` is believed: IP addresses, CIDR ranges or the three names in the
-  default. Add the ranges of a proxy with public addresses, or all its clients share one rate limit.
+  default. Add the ranges of a proxy with public addresses, or all its clients share one rate limit. Sometimes the default
+  trusts too much: see [Deployment](deployment.md#client-addresses).
 - `CORS_ORIGINS`: full origins, separated by commas. Needed only if another site calls the API from a browser.
 - `SMTP_URL`: options go into the query, for example `smtp://user:password@host:587?requireTLS=true`.
 - `COOKIE_SECRET` signs only the short-lived cookie of a provider sign-in. A new value ends no session.
 - `TELEGRAM_WEBHOOK_SECRET`: 32 to 256 letters, digits, `_` or `-`.
-- `OTEL_EXPORTER_OTLP_ENDPOINT`: OTLP over HTTP; only traces are sent. The exporter also reads the other standard `OTEL_*`
+- `OTEL_EXPORTER_OTLP_ENDPOINT`: OTLP over HTTP; only traces are sent, without values in SQL, queries of addresses, Redis
+  keys and the token of the bot. The exporter also reads the other standard `OTEL_*`
   variables.
 
 `NODE_ENV=test` is for the browser tests: a built image that accepts plain http and may be seeded.

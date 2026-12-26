@@ -7,7 +7,7 @@ test.use({ storageState: signedInAs.owner });
 test('a broadcast reaches its audience and finishes', async ({ page, request }) => {
   // The worker paces the mails, and accounts of earlier runs are in the audience too.
   test.setTimeout(120_000);
-  const recipient = await createAccount(request, 'Reader', 'ru');
+  const recipient = await createAccount('Reader', 'ru');
   const subject = `Maintenance ${recipient.displayName}`;
 
   await page.goto('/admin/broadcasts');

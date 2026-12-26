@@ -3,8 +3,8 @@ import { createAccount, signIn, title } from './support/accounts';
 
 const firefox = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0';
 
-test('the language belongs to the account and the theme to the device', async ({ page, request }) => {
-  await signIn(page, await createAccount(request, 'Polyglot'));
+test('the language belongs to the account and the theme to the device', async ({ page }) => {
+  await signIn(page, await createAccount('Polyglot'));
   const html = page.locator('html');
 
   await page.goto('/settings');
@@ -31,8 +31,8 @@ test('the language belongs to the account and the theme to the device', async ({
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });
 
-test('another session is listed and can be ended', async ({ page, browser, request }) => {
-  const account = await createAccount(request, 'Traveller');
+test('another session is listed and can be ended', async ({ page, browser }) => {
+  const account = await createAccount('Traveller');
   const elsewhere = await browser.newContext({ userAgent: firefox });
   const other = await elsewhere.newPage();
   await signIn(other, account);

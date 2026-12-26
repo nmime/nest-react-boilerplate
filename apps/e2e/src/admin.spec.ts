@@ -5,8 +5,8 @@ import { createAccount, signedInAs, signedOut, signIn, submitSignIn, title } fro
 test.describe('as the owner', () => {
   test.use({ storageState: signedInAs.owner });
 
-  test('blocking an account ends its session and is recorded', async ({ page, browser, request }) => {
-    const account = await createAccount(request, 'Troublemaker');
+  test('blocking an account ends its session and is recorded', async ({ page, browser }) => {
+    const account = await createAccount('Troublemaker');
     const theirs = await browser.newContext({ storageState: signedOut });
     const app = await theirs.newPage();
     await signIn(app, account);

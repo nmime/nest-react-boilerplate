@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { authApi, type RequestOf } from '@app/contracts';
-import { type APIRequestContext, expect, type Page } from '@playwright/test';
+import { expect, type Page, request, test } from '@playwright/test';
 import { linkIn, readMail } from './mailbox';
 
 type Registration = RequestOf<typeof authApi.register>['body'];
@@ -27,17 +27,18 @@ export function newRegistration(displayName: string): Registration {
   };
 }
 
-/** Registers and confirms through the API. Each one counts towards the 30 mails per hour that one address may ask for. */
-export async function createAccount(
-  request: APIRequestContext,
-  displayName: string,
-  locale: Registration['locale'] = 'en',
-): Promise<Registration> {
+/**
+ * Registers and confirms through the API. Confirming signs in and ends the session the client had, so this never uses
+ * the cookies of a test. Each call counts towards the 30 mails per hour that one address may ask for.
+ */
+export async function createAccount(displayName: string, locale: Registration['locale'] = 'en'): Promise<Registration> {
   const account = { ...newRegistration(displayName), locale };
-  await expect(await request.post(authApi.register.path, { data: account })).toBeOK();
+  const visitor = await request.newContext({ baseURL: test.info().project.use.baseURL, storageState: signedOut });
+  await expect(await visitor.post(authApi.register.path, { data: account })).toBeOK();
   const subject = locale === 'ru' ? 'Подтвердите адрес почты' : 'Confirm your e-mail address';
-  const token = new URL(linkIn(await readMail(request, account.email, subject))).searchParams.get('token');
-  await expect(await request.post(authApi.verifyEmail.path, { data: { token, password: account.password } })).toBeOK();
+  const token = new URL(linkIn(await readMail(visitor, account.email, subject))).searchParams.get('token');
+  await expect(await visitor.post(authApi.verifyEmail.path, { data: { token, password: account.password } })).toBeOK();
+  await visitor.dispose();
   return account;
 }
 

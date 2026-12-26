@@ -27,6 +27,8 @@ async function restart() {
   running = entries.map((entry) =>
     spawn(process.execPath, ['--enable-source-maps', '--import', './dist/instrumentation.js', `dist/${entry}.js`], {
       stdio: 'inherit',
+      // The build above has set NODE_ENV to production in this process.
+      env: { ...process.env, NODE_ENV: 'development' },
     }),
   );
 }

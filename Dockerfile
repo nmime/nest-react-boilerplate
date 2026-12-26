@@ -1,0 +1,65 @@
+# syntax=docker/dockerfile:1
+# Two images: `backend` (api, worker, bot and cli are different arguments) and `web` (nginx with both web apps).
+
+FROM node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1 AS node
+
+# Only manifests are copied before the install, so a source change does not repeat it.
+FROM node AS manifests
+WORKDIR /workspace
+ENV CI=true
+COPY --parents package.json pnpm-lock.yaml pnpm-workspace.yaml apps/*/package.json libs/*/*/package.json tools/package.json ./
+RUN npm install --global "$(node -p "require('./package.json').packageManager")"
+
+# --trust-lockfile: CI has already checked the release age and provenance of every entry.
+FROM manifests AS workspace
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+  pnpm install --frozen-lockfile --trust-lockfile --store-dir /pnpm-store
+COPY tsconfig.*.json ./
+COPY libs/common ./libs/common
+
+FROM workspace AS backend-build
+COPY libs/backend ./libs/backend
+COPY apps/backend ./apps/backend
+RUN pnpm --filter @app/backend run build
+
+# Workspace libs are devDependencies of the backend: the bundle already contains them.
+FROM manifests AS backend-dependencies
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm-store \
+  pnpm install --frozen-lockfile --trust-lockfile --store-dir /pnpm-store --prod --filter @app/backend
+
+FROM node AS backend
+ENV NODE_ENV=production
+# Nothing installs packages at run time, and the bundled package managers bring their own advisories.
+RUN apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+# The same layout as the repository, because the links in node_modules are relative.
+WORKDIR /app/apps/backend
+COPY --from=backend-dependencies /workspace/node_modules /app/node_modules
+COPY --from=backend-dependencies /workspace/apps/backend/node_modules ./node_modules
+COPY apps/backend/package.json ./
+COPY --from=backend-build /workspace/apps/backend/dist ./dist
+USER 1000:1000
+EXPOSE 3000
+ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/instrumentation.js"]
+CMD ["dist/api.js"]
+
+FROM workspace AS web-build
+COPY libs/frontend ./libs/frontend
+COPY apps/web ./apps/web
+COPY apps/admin ./apps/admin
+# Source maps would publish the sources.
+RUN pnpm --filter @app/web --filter @app/admin run build \
+  && find apps/web/dist apps/admin/dist -name '*.map' -delete
+
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine-slim@sha256:5d8bb9437d74a600ec5dbf90c035451c724dc33eac8d3a71078f6f8612c345f6 AS web
+USER root
+RUN apk upgrade --no-cache && rm -f /usr/share/nginx/html/*
+USER 101:101
+# The rendered config goes to /tmp, the only writable folder when the root file system is read-only.
+ENV API_UPSTREAM=api:3000 NGINX_ENVSUBST_OUTPUT_DIR=/tmp NGINX_ENVSUBST_FILTER=API_UPSTREAM
+COPY deploy/docker/nginx.conf.template /etc/nginx/templates/
+COPY --from=web-build /workspace/apps/web/dist /usr/share/nginx/html
+COPY --from=web-build /workspace/apps/admin/dist /usr/share/nginx/html/admin
+EXPOSE 8080
+CMD ["nginx", "-c", "/tmp/nginx.conf", "-g", "daemon off;"]

@@ -1,0 +1,26 @@
+# A complete production setup with every optional part on:
+#   helm upgrade --install app deploy/helm --values deploy/helm/values.example.yaml --set image.tag=v1.2.3
+image:
+  tag: v0.0.0
+
+existingSecret: app-secrets
+
+env:
+  PUBLIC_URL: https://app.example.com
+  MAIL_FROM: Nest React Boilerplate <no-reply@example.com>
+  TELEGRAM_WEBHOOK_URL: https://app.example.com/telegram/webhook
+  JOBS_CONCURRENCY: '10'
+
+apps:
+  api:
+    autoscaling: { maxReplicas: 6, cpuPercent: 70 }
+  bot:
+    enabled: true
+    replicas: 2
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  tlsSecret: app-tls

@@ -1,0 +1,28 @@
+{{- if .Values.migration.enabled }}
+{{- $app := dict "image" "backend" "args" (list "dist/cli.js" "migrate") "resources" .Values.apps.api.resources }}
+{{- $context := dict "root" $ "name" "migrate" "app" $app }}
+# A hook runs before the other objects of the release exist, so it depends on nothing but the existing Secret.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  labels:
+    {{- include "app.labels" $context | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    # The finished Job stays until the next release, so its log can be read.
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: {{ .Values.migration.timeoutSeconds }}
+  template:
+    metadata:
+      labels:
+        {{- include "app.labels" $context | nindent 8 }}
+    spec:
+      {{- include "app.pod" $context | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          {{- include "app.container" $context | nindent 10 }}
+{{- end }}

@@ -1,0 +1,118 @@
+{{- range $name, $app := .Values.apps }}
+{{- if $app.enabled }}
+{{- $context := dict "root" $ "name" $name "app" $app }}
+{{- $pollingBot := include "app.isPollingBot" $context }}
+{{- $scalable := or (gt (int $app.replicas) 1) $app.autoscaling }}
+{{- if and $pollingBot $scalable }}
+{{- fail "A polling bot must have one replica. Set env.TELEGRAM_WEBHOOK_URL to run more." }}
+{{- end }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "app.labels" $context | nindent 4 }}
+spec:
+  {{- if not $app.autoscaling }}
+  replicas: {{ $app.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  strategy:
+    {{- if $pollingBot }}
+    type: Recreate
+    {{- else }}
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+    {{- end }}
+  selector:
+    matchLabels:
+      {{- include "app.selector" $context | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "app.labels" $context | nindent 8 }}
+      {{- with $.Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "app.pod" $context | nindent 6 }}
+      terminationGracePeriodSeconds: {{ $.Values.terminationGracePeriodSeconds }}
+      containers:
+        - name: {{ $name }}
+          {{- include "app.container" $context | nindent 10 }}
+          ports:
+            - name: http
+              containerPort: {{ $app.port }}
+          startupProbe:
+            httpGet: { path: /live, port: http }
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /live, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet: { path: {{ eq $app.image "web" | ternary "/live" "/ready" }}, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ $.Values.preStopSeconds }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "app.labels" $context | nindent 4 }}
+spec:
+  selector:
+    {{- include "app.selector" $context | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $app.port }}
+      targetPort: http
+{{- if gt (int $app.replicas) 1 }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "app.labels" $context | nindent 4 }}
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      {{- include "app.selector" $context | nindent 6 }}
+{{- end }}
+{{- with $app.autoscaling }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  labels:
+    {{- include "app.labels" $context | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ $.Release.Name }}-{{ $name }}
+  minReplicas: {{ $app.replicas }}
+  maxReplicas: {{ .maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .cpuPercent }}
+{{- end }}
+{{- end }}
+{{- end }}

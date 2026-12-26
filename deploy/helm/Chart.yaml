@@ -1,0 +1,7 @@
+apiVersion: v2
+name: nest-react-boilerplate
+description: API, worker, Telegram bot and the web apps
+type: application
+version: 0.1.0
+# Older clusters have no built-in "sleep" action for preStop.
+kubeVersion: '>=1.30.0-0'

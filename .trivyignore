@@ -1,0 +1,3 @@
+# Accepted findings of the release image scan: one per line, always with an end date and a reason.
+#   # Not reachable: the image never parses untrusted XML.
+#   CVE-2026-00000 exp:2027-01-31

@@ -1,0 +1,84 @@
+# Every setting of the chart. values.example.yaml shows a complete production setup.
+
+image:
+  # The images are <repository>/backend and <repository>/web.
+  repository: ghcr.io/nmime/nest-react-boilerplate
+  # Required: the release to run, for example v1.2.3.
+  tag: ''
+  pullPolicy: IfNotPresent
+  # Names of existing registry Secrets.
+  pullSecrets: []
+
+# Required: the name of an existing Secret in the same namespace. Its keys are the environment variables of the backend
+# that are secret: DATABASE_URL, REDIS_URL, COOKIE_SECRET, SMTP_URL, ... (see .env.example).
+# Pods read it at start. After changing it, restart them or change a value in podAnnotations.
+existingSecret: ''
+
+# Environment of the backend that is not secret; see .env.example. Quote numbers and booleans.
+# A change rolls the pods, because the values are part of the pod template.
+env:
+  # Required: the public address of the web app. The ingress uses its host.
+  PUBLIC_URL: ''
+
+podAnnotations: {}
+
+# Kubernetes waits this long before it stops a container, so that traffic has moved to other pods.
+preStopSeconds: 5
+# Must cover preStopSeconds, SHUTDOWN_DRAIN_MS and the longest job.
+terminationGracePeriodSeconds: 60
+
+migration:
+  # Runs `migrate` before every install and upgrade; a failure stops the release.
+  enabled: true
+  timeoutSeconds: 600
+
+# One Deployment and Service per entry.
+#   image      backend or web
+#   args       entry point of the backend bundle
+#   replicas   more than one adds a PodDisruptionBudget
+#   autoscaling: { maxReplicas: 6, cpuPercent: 70 }   scales up from `replicas`
+apps:
+  api:
+    enabled: true
+    image: backend
+    args: [dist/api.js]
+    port: 3000
+    replicas: 2
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+  worker:
+    enabled: true
+    image: backend
+    args: [dist/worker.js]
+    port: 3001
+    replicas: 1
+    resources:
+      requests: { cpu: 100m, memory: 256Mi }
+      limits: { memory: 512Mi }
+  # Polls Telegram, which allows a single process, unless env.TELEGRAM_WEBHOOK_URL is set.
+  bot:
+    enabled: false
+    image: backend
+    args: [dist/bot.js]
+    port: 3002
+    replicas: 1
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 384Mi }
+  web:
+    enabled: true
+    image: web
+    port: 8080
+    replicas: 2
+    resources:
+      requests: { cpu: 20m, memory: 32Mi }
+      limits: { memory: 128Mi }
+
+# Sends the host of PUBLIC_URL to the web app, and the path of env.TELEGRAM_WEBHOOK_URL to the bot.
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  # Name of the TLS Secret; empty = no TLS section.
+  tlsSecret: ''

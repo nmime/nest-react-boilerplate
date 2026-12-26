@@ -12,6 +12,7 @@ const packageName = (id: string) =>
 function externalPackages(): Plugin {
   return {
     name: 'external-packages',
+    apply: 'build',
     enforce: 'pre',
     resolveId(id, importer) {
       if (!importer || /^[./\0]|^[a-z]:/i.test(id) || id.startsWith('@app/')) return null;

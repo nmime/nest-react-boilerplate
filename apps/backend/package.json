@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "node dev.ts",
     "build": "vite build",
-    "cli": "vite build --logLevel error && node --env-file-if-exists=../../.env --enable-source-maps dist/cli.js",
+    "cli": "vite build --logLevel error --outDir dist/cli && node --env-file-if-exists=../../.env --enable-source-maps dist/cli/cli.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run",
+    "test": "vitest run --config ../../vitest.config.ts",
     "test:int": "vitest run --config ../../vitest.int.config.ts"
   },
   "dependencies": {

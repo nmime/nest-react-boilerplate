@@ -37,7 +37,7 @@ test('a visitor registers, confirms the address, signs in and out', async ({ pag
 });
 
 test('a forgotten password is replaced through the mail', async ({ page, request }) => {
-  const account = await createAccount(request, 'Forgetful');
+  const account = await createAccount('Forgetful');
   await page.goto('/sign-in');
   await page.getByRole('link', { name: 'Forgot password?' }).click();
   await expect(title(page, 'Reset your password')).toBeVisible();

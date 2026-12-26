@@ -75,5 +75,6 @@ The first run needs a browser: `pnpm --filter @app/e2e exec playwright install c
 ## In CI
 
 A pull request runs lint, types and tests of the affected projects; `main` runs all. Every run builds both images, starts
-them, checks the headers with `deploy/docker/smoke.sh` and runs the browser tests. The job `CI status summary` is green
+them, checks the headers with `deploy/docker/smoke.sh` and runs the browser tests; the report keeps a screenshot of
+every page. Another job starts `pnpm dev` on an empty machine and walks through the main journeys. The job `CI status summary` is green
 only when every other job is; make it the required check of the branch.

@@ -1,0 +1,79 @@
+# The built images on http://127.0.0.1:8080, for the browser tests. An own project name keeps development data apart,
+# but the ports are shared, so stop the development services first:
+#   docker compose -f compose.yaml -f compose.e2e.yaml up --build --detach --wait
+#   E2E_BASE_URL=http://127.0.0.1:8080 pnpm test:e2e
+#   docker compose -f compose.yaml -f compose.e2e.yaml down --volumes
+name: nest-react-boilerplate-e2e
+
+# The restrictions of the Helm chart, so an image that needs more fails here first.
+x-hardened: &hardened
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+
+x-backend: &backend
+  <<: *hardened
+  image: nest-react-boilerplate/backend:e2e
+  build:
+    context: .
+    target: backend
+  environment:
+    # Plain http and the seed command need the relaxed mode.
+    NODE_ENV: test
+    PUBLIC_URL: http://127.0.0.1:8080
+    DATABASE_URL: postgresql://app:app@postgres:5432/app
+    REDIS_URL: redis://redis:6379
+    SMTP_URL: smtp://mailpit:1025
+
+services:
+  migrate:
+    <<: *backend
+    command: ['dist/cli.js', 'migrate']
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  seed:
+    <<: *backend
+    command: ['dist/cli.js', 'seed']
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    <<: *backend
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      mailpit: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:3000/ready']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  worker:
+    <<: *backend
+    command: ['dist/worker.js']
+    depends_on:
+      seed: { condition: service_completed_successfully }
+      mailpit: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:3001/ready']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    <<: *hardened
+    image: nest-react-boilerplate/web:e2e
+    build:
+      context: .
+      target: web
+    ports: ['127.0.0.1:8080:8080']
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:8080/live']
+      interval: 2s
+      timeout: 3s
+      retries: 30

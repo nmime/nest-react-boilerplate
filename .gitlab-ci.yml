@@ -1,0 +1,98 @@
+# The same checks as .github/workflows/ci.yml, through the same root scripts. Every job blocks.
+# There is no dependency cache: restoring a large store is usually slower than a cold install.
+stages: [check, images]
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'merge_request_event'
+      variables:
+        BASE: $CI_MERGE_REQUEST_DIFF_BASE_SHA
+        NX_SCOPE: affected --base=$CI_MERGE_REQUEST_DIFF_BASE_SHA
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      variables:
+        BASE: $CI_COMMIT_BEFORE_SHA
+        NX_SCOPE: run-many
+
+variables:
+  GIT_DEPTH: '0'
+
+default:
+  interruptible: true
+  timeout: 30 minutes
+  retry:
+    max: 1
+    when: [runner_system_failure, scheduler_failure]
+
+.node:
+  stage: check
+  image: node:24.21.0-alpine@sha256:ebfe2f90462722a7a4de65e91990e97fe0d401c70e0e762c5b53302f905ec1c1
+  before_script:
+    - apk add --no-cache git
+    - npm install --global "$(node -p "require('./package.json').packageManager")"
+    - pnpm install --frozen-lockfile
+
+check:
+  extends: .node
+  script:
+    - pnpm format:check
+    - pnpm exec nx $NX_SCOPE -t lint typecheck test
+    - pnpm audit --prod --audit-level high
+
+integration:
+  extends: .node
+  services:
+    - name: postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+      alias: postgres
+      variables:
+        POSTGRES_DB: app
+        POSTGRES_USER: app
+        POSTGRES_PASSWORD: app
+    - name: redis:8.6.10-alpine@sha256:5624857f9a20b7d187dcf8d14b2aa7a5e4bf853ffb8658ceb83b6dfa74d6ab22
+      alias: redis
+  variables:
+    TEST_DATABASE_URL: postgresql://app:app@postgres:5432/app
+    TEST_REDIS_URL: redis://redis:6379
+  script:
+    - pnpm exec nx $NX_SCOPE -t test:int --parallel=1
+
+secrets:
+  stage: check
+  image:
+    name: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    entrypoint: ['']
+  script:
+    - gitleaks git --no-banner --redact --verbose --log-opts="$BASE..$CI_COMMIT_SHA" .
+    - |
+      if [ -n "$CI_MERGE_REQUEST_IID" ]; then
+        .github/check-commits.sh "$BASE" "$CI_COMMIT_SHA" "$CI_MERGE_REQUEST_SOURCE_BRANCH_NAME"
+      fi
+
+chart:
+  stage: check
+  image:
+    name: alpine/helm:4.3.3@sha256:7a67b35df96f2ebc295072d4748a82853224c8ea70eed5aaddc107482d0589ba
+    entrypoint: ['']
+  script:
+    - helm lint deploy/helm --strict --values deploy/helm/values.example.yaml
+    - helm template app deploy/helm --values deploy/helm/values.example.yaml > /dev/null
+
+# Pushes both images under the commit. Deploy them with `--set image.tag=<commit>`.
+images:
+  stage: images
+  image: docker:29.10.2-cli@sha256:cc8dfc3346c62e18fef4a763004e6a4a09edbe23c2796b5a531bc416fea27439
+  services:
+    - name: docker:29.10.2-dind@sha256:2e5afaf0dca61bfd7da2939d4d446772b9fdcd2f9da0d18a4613d4a454dfb30c
+      alias: docker
+  interruptible: false
+  variables:
+    DOCKER_TLS_CERTDIR: /certs
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" --username "$CI_REGISTRY_USER" --password-stdin
+    - |
+      for target in backend web; do
+        docker buildx build . --target "$target" --push \
+          --label "org.opencontainers.image.revision=$CI_COMMIT_SHA" \
+          --tag "$CI_REGISTRY_IMAGE/$target:$CI_COMMIT_SHA"
+      done

@@ -1,0 +1,81 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Images and release notes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      checks: read
+      contents: write
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ github.ref_name }}
+      TRIVY: ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Refuse a commit that is not on main or did not pass CI
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::The tag is not on main"; exit 1; }
+          result=$(gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs" \
+            --raw-field check_name='CI status summary' --jq '[.check_runs[].conclusion] | length > 0 and all(. == "success")')
+          [ "$result" = true ] || { echo "::error::CI status summary is missing or did not succeed"; exit 1; }
+          echo "IMAGES=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push under the commit
+        run: |
+          for target in backend web; do
+            docker buildx build . --target "$target" --push \
+              --provenance=mode=max --sbom=true \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --tag "$IMAGES/$target:sha-$GITHUB_SHA"
+          done
+
+      # Only what an upgrade can fix blocks a release. Exceptions go into .trivyignore with an end date.
+      - name: Scan
+        env:
+          TRIVY_USERNAME: ${{ github.actor }}
+          TRIVY_PASSWORD: ${{ github.token }}
+        run: |
+          for target in backend web; do
+            docker run --rm --env TRIVY_USERNAME --env TRIVY_PASSWORD --volume "$PWD/.trivyignore:/.trivyignore:ro" \
+              "$TRIVY" image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --ignorefile /.trivyignore \
+              --exit-code 1 "$IMAGES/$target:sha-$GITHUB_SHA"
+          done
+
+      # The scanned images get the version; nothing is built again.
+      - name: Tag both images with the version
+        run: |
+          for target in backend web; do
+            docker buildx imagetools create --tag "$IMAGES/$target:$VERSION" "$IMAGES/$target:sha-$GITHUB_SHA"
+          done
+
+      - name: Create the GitHub release
+        run: |
+          case $VERSION in *-*) kind=--prerelease ;; *) kind=--latest ;; esac
+          gh release create "$VERSION" --verify-tag --generate-notes "$kind"

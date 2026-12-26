@@ -1,0 +1,117 @@
+# Serves the web app at / and the admin console at /admin/, and passes /api to the API.
+# The container writes the environment variable API_UPSTREAM (host:port) into it at start.
+#
+# add_header is used at the server level only. A location with its own add_header would lose every header from here,
+# so values that differ by path are maps.
+worker_processes 2;
+pid /tmp/nginx.pid;
+error_log stderr warn;
+
+events {
+  worker_connections 1024;
+}
+
+http {
+  include /etc/nginx/mime.types;
+  default_type application/octet-stream;
+  client_body_temp_path /tmp/client-body;
+  proxy_temp_path /tmp/proxy;
+  fastcgi_temp_path /tmp/fastcgi;
+  uwsgi_temp_path /tmp/uwsgi;
+  scgi_temp_path /tmp/scgi;
+
+  sendfile on;
+  server_tokens off;
+  client_max_body_size 1m;
+
+  gzip on;
+  gzip_vary on;
+  gzip_proxied any;
+  gzip_min_length 1024;
+  gzip_types text/css text/javascript application/javascript application/json application/problem+json image/svg+xml;
+
+  # Links from e-mails and sign-in callbacks carry one-time tokens in the query, so it stays out of the log.
+  map $request_uri $logged_path {
+    "~^(?<path>[^?]*)" $path;
+  }
+  log_format main '$remote_addr "$http_x_forwarded_for" "$request_method $logged_path" $status $body_bytes_sent $request_time';
+  access_log /dev/stdout main;
+
+  # An ingress in front terminates TLS and says so in this header.
+  map $http_x_forwarded_proto $forwarded_proto {
+    default $scheme;
+    https https;
+  }
+
+  map $forwarded_proto $strict_transport_security {
+    https "max-age=31536000";
+  }
+  map $uri $cache_control {
+    default no-cache;
+    ~^/(admin/)?assets/ "public, max-age=31536000, immutable";
+  }
+  # Telegram Web shows the Mini App in a frame. Nothing may frame the admin console.
+  map $uri $frame_ancestors {
+    default "'self' https://web.telegram.org";
+    ~^/admin(/|$) "'none'";
+  }
+  map $uri $frame_options {
+    ~^/admin(/|$) DENY;
+  }
+
+  upstream api {
+    server ${API_UPSTREAM};
+    keepalive 32;
+  }
+
+  server {
+    listen 8080;
+    root /usr/share/nginx/html;
+    absolute_redirect off;
+
+    add_header Cache-Control $cache_control;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors $frame_ancestors" always;
+    add_header Permissions-Policy "camera=(), geolocation=(), microphone=()" always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+    add_header Strict-Transport-Security $strict_transport_security always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options $frame_options always;
+
+    location = /live {
+      access_log off;
+      default_type text/plain;
+      return 200 ok;
+    }
+
+    location ^~ /api/ {
+      # The API sends its own set of headers.
+      add_header_inherit off;
+      proxy_pass http://api;
+      proxy_http_version 1.1;
+      proxy_connect_timeout 5s;
+      proxy_set_header Connection "";
+      proxy_set_header Host $http_host;
+      # Appended, not replaced: the API decides with TRUST_PROXY how many hops it believes.
+      proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+      proxy_set_header X-Forwarded-Host $http_host;
+      proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    }
+
+    location = /admin {
+      return 301 /admin/;
+    }
+
+    location /admin/ {
+      try_files $uri /admin/index.html;
+    }
+
+    location / {
+      try_files $uri /index.html;
+    }
+
+    # A missing file is a 404. The page instead of a script would fail in a confusing way and could be cached.
+    location ~ \.[a-z0-9]+$ {
+      try_files $uri =404;
+    }
+  }
+}

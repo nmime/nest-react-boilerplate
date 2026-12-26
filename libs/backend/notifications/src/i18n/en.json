@@ -1,0 +1,19 @@
+{
+  "greeting": "Hello {displayName},",
+  "link_hint": "If the button does not work, open this address in your browser:",
+  "verify-email.subject": "Confirm your e-mail address",
+  "verify-email.text": "Confirm this address to finish setting up your {product} account.",
+  "verify-email.action": "Confirm address",
+  "verify-email.note": "If you did not create an account, ignore this e-mail.",
+  "reset-password.subject": "Set a new password",
+  "reset-password.text": "Somebody asked for a new password for your {product} account. The link works once.",
+  "reset-password.action": "Set a new password",
+  "reset-password.note": "If it was not you, ignore this e-mail. Your password stays the same.",
+  "password-changed.subject": "Your password was changed",
+  "password-changed.text": "The password of your {product} account was changed.",
+  "password-changed.note": "If it was not you, set a new password right away with “Forgot password” on the sign-in page.",
+  "account-exists.subject": "You already have an account",
+  "account-exists.text": "Somebody tried to register at {product} with this address, but it already has an account.",
+  "account-exists.action": "Go to your account",
+  "account-exists.note": "If it was not you, ignore this e-mail. Nothing has changed."
+}

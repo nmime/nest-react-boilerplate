@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./boot-script": "./boot-script.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -10,8 +13,8 @@
   },
   "nx": {
     "tags": [
-      "platform:app",
-      "layer:app"
+      "platform:common",
+      "layer:common"
     ]
   }
 }

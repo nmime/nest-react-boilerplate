@@ -15,6 +15,8 @@ function isNetwork(value: string): boolean {
 const isOrigin = (value: string) => URL.canParse(value) && new URL(value).origin === value;
 
 export const httpConfig = defineConfig('http', ({ hardened }) => ({
+  /** Development listens on this machine only; a container or a test stack sets 0.0.0.0. */
+  HOST: z.string().default(hardened ? '0.0.0.0' : 'localhost'),
   CORS_ORIGINS: csv().refine((list) => list.every(isOrigin), 'must be a list of origins such as https://example.com'),
   TRUST_PROXY: csv()
     .refine((list) => list.every(isNetwork), `must be a list of IP addresses, CIDR ranges or ${privateNetworks}`)

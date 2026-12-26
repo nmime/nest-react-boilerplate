@@ -15,8 +15,9 @@ export const knownActions: readonly LabelOf<'auditAction'>[] = [
   'user.sessions_revoked',
   'broadcast.sent',
   'broadcast.canceled',
+  'job.retried',
 ];
-export const knownTargetTypes: readonly LabelOf<'auditTarget'>[] = ['user', 'broadcast'];
+export const knownTargetTypes: readonly LabelOf<'auditTarget'>[] = ['user', 'broadcast', 'job'];
 
 export function useEventLabels() {
   const { t, translator } = useI18n();

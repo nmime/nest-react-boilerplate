@@ -4,7 +4,12 @@ import { httpConfig } from './config';
 describe('httpConfig', () => {
   it('trusts private networks and drains only when hardened', () => {
     const privateNetworks = ['loopback', 'linklocal', 'uniquelocal'];
-    expect(httpConfig.load({})).toEqual({ CORS_ORIGINS: [], TRUST_PROXY: privateNetworks, SHUTDOWN_DRAIN_MS: 0 });
+    expect(httpConfig.load({})).toEqual({
+      HOST: 'localhost',
+      CORS_ORIGINS: [],
+      TRUST_PROXY: privateNetworks,
+      SHUTDOWN_DRAIN_MS: 0,
+    });
     expect(httpConfig.load({ NODE_ENV: 'staging' }).SHUTDOWN_DRAIN_MS).toBe(5000);
   });
 

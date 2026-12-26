@@ -18,15 +18,19 @@ export const authConfig = defineConfig('auth', (mode) => {
     GOOGLE_CLIENT_SECRET: optional(),
     TELEGRAM_CLIENT_ID: optional(),
     TELEGRAM_CLIENT_SECRET: optional(),
-    /** Mini App sign-in and links to the bot; the same token the bot runs with. */
-    TELEGRAM_BOT_TOKEN: z
-      .string()
-      .trim()
-      .regex(/^\d+:[\w-]+$/, 'must be a bot token')
-      .optional(),
   };
 });
 export type AuthConfig = ConfigOf<typeof authConfig>;
+
+/** Mini App sign-in and links to the bot; the same token the bot runs with. */
+export const telegramAuthConfig = defineConfig('auth-telegram', () => ({
+  TELEGRAM_BOT_TOKEN: z
+    .string()
+    .trim()
+    .regex(/^\d+:[\w-]+$/, 'must be a bot token')
+    .optional(),
+}));
+export type TelegramAuthConfig = ConfigOf<typeof telegramAuthConfig>;
 
 export interface ProviderCredentials {
   clientId: string;

@@ -1,6 +1,6 @@
 /**
  * Applies the saved theme before the first paint and keeps it in step with the system and with other tabs.
- * Runs as an inline script of index.html (`(${bootTheme})()`), so it must not refer to anything outside itself.
+ * The Vite configs also ship its source as a small blocking script, so it must not refer to anything outside itself.
  * Calling it again is harmless.
  */
 export function bootTheme(): void {

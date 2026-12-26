@@ -1,7 +1,7 @@
 import { Logger, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-import { ConfigError, isHardened } from '../config';
+import { ConfigError } from '../config';
 import { drainOnSignals } from '../drain';
 import { notFound } from '../errors';
 import { healthPaths } from '../health';
@@ -42,7 +42,7 @@ async function start(module: Type, { name, port }: ProcessOptions, healthOnly: b
         });
     }
     drainOnSignals(app, config.SHUTDOWN_DRAIN_MS);
-    await app.listen(port, isHardened() ? '0.0.0.0' : 'localhost');
+    await app.listen(port, config.HOST);
     new Logger('Bootstrap').log(`Listening on port ${port}`);
     return app;
   } catch (error) {

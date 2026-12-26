@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authConfig, providerCredentials } from './config';
+import { authConfig, providerCredentials, telegramAuthConfig } from './config';
 
 const production = {
   NODE_ENV: 'production',
@@ -30,6 +30,6 @@ describe('auth configuration', () => {
       ['google', { clientId: 'id', clientSecret: 'secret' }],
     ]);
     expect(() => load({ TELEGRAM_CLIENT_ID: 'id' })).toThrow('TELEGRAM_CLIENT_SECRET');
-    expect(authConfig.load({ TELEGRAM_BOT_TOKEN: '1:abc\n' }).TELEGRAM_BOT_TOKEN).toBe('1:abc');
+    expect(telegramAuthConfig.load({ TELEGRAM_BOT_TOKEN: '1:abc\n' }).TELEGRAM_BOT_TOKEN).toBe('1:abc');
   });
 });

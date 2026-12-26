@@ -35,7 +35,7 @@ export function createTranslator<Key extends string>(
   }
 
   const translate = (key: Key, params: MessageParams = {}): string => {
-    const message = Object.hasOwn(messages, key) ? messages[key] : undefined;
+    const message = Object.prototype.hasOwnProperty.call(messages, key) ? messages[key] : undefined;
     if (message === undefined) return key;
     let nodes = parsed.get(key);
     if (!nodes) {

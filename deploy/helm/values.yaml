@@ -56,7 +56,7 @@ apps:
     resources:
       requests: { cpu: 100m, memory: 256Mi }
       limits: { memory: 512Mi }
-  # Polls Telegram, which allows a single process, unless env.TELEGRAM_WEBHOOK_URL is set.
+  # Needs env.TELEGRAM_WEBHOOK_URL. Without it set env.TELEGRAM_ALLOW_POLLING: 'true', which allows a single process.
   bot:
     enabled: false
     image: backend

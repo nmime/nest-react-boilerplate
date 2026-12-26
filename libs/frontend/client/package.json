@@ -15,7 +15,6 @@
   "dependencies": {
     "@app/contracts": "workspace:*",
     "@app/i18n": "workspace:*",
-    "@app/ui": "workspace:*",
     "@tanstack/react-query": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

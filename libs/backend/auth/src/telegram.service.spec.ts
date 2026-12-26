@@ -1,6 +1,6 @@
 import { sign } from '@tma.js/init-data-node';
 import { describe, expect, it, vi } from 'vitest';
-import { authConfig } from './config';
+import { telegramAuthConfig } from './config';
 import { readInitData, TelegramBotName } from './telegram.service';
 
 const token = '1:bot-token';
@@ -31,7 +31,7 @@ describe('launch data of the Mini App', () => {
 });
 
 describe('name of the bot', () => {
-  const nameOf = (env: NodeJS.ProcessEnv) => new TelegramBotName(authConfig.load(env));
+  const nameOf = (env: NodeJS.ProcessEnv) => new TelegramBotName(telegramAuthConfig.load(env));
 
   it('is not asked for while Telegram is off', async () => {
     const fetch = vi.fn();

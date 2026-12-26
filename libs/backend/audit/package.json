@@ -21,8 +21,7 @@
     "@nestjs/common": "catalog:",
     "@nestjs/core": "catalog:",
     "reflect-metadata": "catalog:",
-    "rxjs": "catalog:",
-    "zod": "catalog:"
+    "rxjs": "catalog:"
   },
   "devDependencies": {
     "@nestjs/testing": "catalog:"
@@ -30,7 +29,7 @@
   "nx": {
     "tags": [
       "platform:backend",
-      "layer:feature"
+      "layer:platform"
     ]
   }
 }

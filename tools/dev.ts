@@ -16,7 +16,7 @@ run('pnpm', ['db:seed']);
 
 console.log(`
   Web      http://localhost:5173
-  Admin    http://localhost:5174/admin/
+  Admin    http://localhost:5173/admin/
   API docs http://localhost:3000/api/docs
   Mail     http://localhost:58025
   Sign in  admin@example.com or user@example.com, password "password1234"

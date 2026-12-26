@@ -1,4 +1,4 @@
-export { AuthModule, AuthWorkerModule } from './auth.module';
+export { AccountsModule, AuthModule, AuthWorkerModule } from './auth.module';
 export { grantRole, seedUsers } from './cli';
 export { authEntities, User } from './entities';
 export { TelegramAccounts, type TelegramUser } from './telegram.service';

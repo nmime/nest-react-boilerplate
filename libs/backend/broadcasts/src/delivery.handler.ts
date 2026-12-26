@@ -44,8 +44,9 @@ export class DeliveryHandler extends JobHandler<typeof deliverJob> {
     await this.settle(delivery, 'delivered');
   }
 
-  override onDead(delivery: Delivery): Promise<void> {
-    return this.settle(delivery, 'failed');
+  /** A worker may have died after the delivery was counted: then the job is dead, but the message arrived. */
+  override async onDead(delivery: Delivery): Promise<void> {
+    if (delivery.outcome !== 'delivered') await this.settle(delivery, 'failed');
   }
 
   private async send(id: string, { userId, channel }: Delivery, { title, body }: Broadcast, signal: AbortSignal) {

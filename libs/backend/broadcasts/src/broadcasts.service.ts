@@ -70,10 +70,10 @@ export class BroadcastsService {
       await sql(
         em,
         `delete from jobs where id in (
-           select id from jobs where name = ? and state = 'pending' and payload->>'broadcastId' = ?
+           select id from jobs where name = ? and key like ? and finished_at is null and state = 'pending'
            for update skip locked
          )`,
-        [deliverJob.name, id],
+        [deliverJob.name, `${id}:%`],
       );
       const { total, delivered, failed } = broadcast;
       const after = { total, delivered, failed };

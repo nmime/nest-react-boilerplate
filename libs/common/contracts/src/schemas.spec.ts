@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { displayNameSchema, emailSchema, isoDate, returnToSchema } from './fields';
 import { page, pageQuery } from './pagination';
@@ -22,7 +22,16 @@ describe('fields', () => {
 
   it('keeps every character of a text except those that cannot be stored', () => {
     expect(displayNameSchema.parse(' Zoë 👩‍👩‍👧\t\n1 ')).toBe('Zoë 👩‍👩‍👧\t\n1');
-    expect(['a\0b', 'a\ud83db'].filter((text) => displayNameSchema.safeParse(text).success)).toEqual([]);
+    expect(
+      ['a\0b', 'a\ud83db', '\udc69', '👩\ud83d'].filter((text) => displayNameSchema.safeParse(text).success),
+    ).toEqual([]);
+  });
+
+  it('checks a text in browsers that have no isWellFormed', () => {
+    vi.spyOn(String.prototype, 'isWellFormed').mockImplementation(() => {
+      throw new TypeError('isWellFormed is not a function');
+    });
+    expect(displayNameSchema.parse('Zoë')).toBe('Zoë');
   });
 
   it.each(['/', '/notes?search=a#top', '/a//b'])('accepts the return path %s', (path) => {

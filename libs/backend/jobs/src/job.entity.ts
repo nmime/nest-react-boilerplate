@@ -8,10 +8,13 @@ export const Job = defineEntity({
   properties: {
     id: p.uuid().primary(),
     name: p.text(),
-    key: p.text().nullable(),
+    /** Bytewise order, so that the unique index also finds all jobs whose keys start alike. */
+    key: p.text().collation('C').nullable(),
     payload: p.json().$type<unknown>(),
     state: p.text().$type<JobState>().default('pending'),
     attempts: p.integer().default(0),
+    /** From the definition, at the time of `enqueue`. */
+    bulk: p.boolean().default(false),
     runAt: p.datetime().defaultRaw('now()'),
     leaseToken: p.uuid().nullable(),
     leaseUntil: p.datetime().nullable(),
@@ -21,7 +24,7 @@ export const Job = defineEntity({
   },
   uniques: [{ properties: ['name', 'key'], where: 'finished_at is null' }],
   indexes: [
-    { properties: ['runAt'], where: `state = 'pending'` },
+    { properties: ['bulk', 'runAt'], where: `state = 'pending'` },
     { properties: ['leaseUntil'], where: `state = 'running'` },
     { properties: ['finishedAt'], where: `state = 'done'` },
     { properties: ['state', 'id'] },

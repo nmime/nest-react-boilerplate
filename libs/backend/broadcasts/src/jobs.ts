@@ -7,6 +7,7 @@ export const fanOutJob = defineJob({
   name: 'broadcasts.fan-out',
   schema: z.object({ broadcastId: idSchema }),
   timeoutMs: 10 * 60_000,
+  bulk: true,
 });
 
 export const deliverJob = defineJob({
@@ -19,6 +20,7 @@ export const deliverJob = defineJob({
     outcome: z.enum(['delivered', 'failed']).optional(),
   }),
   timeoutMs: 60_000,
+  bulk: true,
 });
 export type Delivery = z.output<typeof deliverJob.schema>;
 

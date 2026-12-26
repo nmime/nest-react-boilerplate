@@ -8,7 +8,7 @@ import { Broadcast, endOfUsers, finishWhenSettled } from './broadcast.entity';
 import { deliverJob, deliveryKey, fanOutJob } from './jobs';
 
 const chunkSize = 500;
-/** Deliveries become due at this pace, so the queue stays short and a password e-mail does not wait behind them. */
+/** Deliveries become due at this pace, so the mail server and Telegram get them evenly. */
 const deliveriesPerSecond = 25;
 const beforeAllUsers = '00000000-0000-0000-0000-000000000000';
 

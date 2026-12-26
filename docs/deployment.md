@@ -39,6 +39,42 @@ A Job applies the migrations before anything else changes. If it fails, the rele
 - The bot is off by default. Turn it on with `apps.bot.enabled`, `env.TELEGRAM_WEBHOOK_URL`, and `TELEGRAM_BOT_TOKEN` and
   `TELEGRAM_WEBHOOK_SECRET` in the Secret. Without a webhook it can poll with one replica.
 
+### Client addresses
+
+Rate limits count by client address, which comes from `X-Forwarded-For`. By default every proxy with a private address is
+believed. Set `TRUST_PROXY` yourself in these cases:
+
+- **A load balancer in front replaces the address of the client with a private one of its own and passes `X-Forwarded-For`
+  through as it came.** This is usual for balancers that work on TCP. The default then believes what the client wrote, so
+  everybody can choose their address and avoid the limits. Let the balancer hand on the real address (PROXY protocol, or
+  `externalTrafficPolicy: Local` on the Service of the ingress), or let it overwrite the header. Until then list only the
+  ranges of the ingress and of the `web` pods; all clients then share the address of the balancer.
+- A proxy with a public address, such as a CDN, is in the chain. Add its ranges, and make sure that nobody can reach you
+  around it.
+- Clients come from the private network themselves. List the proxies only.
+
+To check, send a request with a made-up header, `curl -H 'X-Forwarded-For: 203.0.113.9' …`, more than 300 times at once. The
+log line `Rate limit reached` must show your address, not the made-up one.
+
+### PgBouncer
+
+The api, worker and bot may connect through PgBouncer, also with transaction pooling. Two things need care:
+
+- **`migrate` needs a direct connection**, in `DATABASE_URL` of that command. It changes settings of its session, which a
+  pooler loses or gives to somebody else, and the limit for table locks would be gone. With the chart, set
+  `migration.enabled` to `false` and run the command yourself before the upgrade.
+- PgBouncer refuses the time limits that the processes send when they connect. Allow them in `pgbouncer.ini`, where they are
+  dropped, and set them on the role instead:
+
+  ```ini
+  ignore_startup_parameters = statement_timeout, idle_in_transaction_session_timeout
+  ```
+
+  ```sql
+  alter role app set statement_timeout = '30s';
+  alter role app set idle_in_transaction_session_timeout = '30s';
+  ```
+
 ### Argo CD
 
 Point an Application at `deploy/helm` and keep your values, with a fixed `image.tag`, in Git. Argo CD runs the
@@ -72,8 +108,27 @@ also runs on the new schema for a while. So one rule covers both: **a migration 
 - Rename or remove in two releases. First stop using the old column, and ship that. Then drop it with the next release.
 - Fill large tables from a job or in batches, not in the migration.
 - A statement that waits more than 5 seconds for a table lock fails, so it cannot block all traffic. Run the upgrade again.
-- For an index on a large, busy table use `create index concurrently`. It needs a migration of its own that overrides
-  `isTransactional()` to return `false`.
+- For an index on a large, busy table use `create index concurrently`, in a migration of its own:
+
+  ```ts
+  export class Migration20270101000000IndexNotes extends Migration {
+    override isTransactional(): boolean {
+      return false;
+    }
+    override up(): void {
+      // It waits for every older transaction, which may take longer than the usual 5 seconds and blocks nobody.
+      this.addSql('set lock_timeout = 0');
+      // An attempt that failed leaves an invalid index with this name.
+      this.addSql('drop index concurrently if exists ix__notes__created_at');
+      this.addSql('create index concurrently ix__notes__created_at on notes (created_at)');
+      this.addSql('reset lock_timeout');
+    }
+  }
+  ```
+
+  Raise `migration.timeoutSeconds` of the chart when the build takes longer than 10 minutes.
+
+- Deployments that overlap take turns: the second `migrate` waits up to 10 minutes for the first one.
 - Each migration commits by itself. After a failure the earlier ones of the same run stay applied, and the next run
   continues. Never edit a migration that ran somewhere; add a new one.
 
@@ -94,6 +149,7 @@ Keep `COOKIE_SECRET` and the other values of the Secret in a password store.
 | log line `Jobs are late`                                  | no worker runs, or it cannot keep up                           |
 | log line `Gave up on job`, dead jobs in the admin console | work that will not happen without you                          |
 | log line `Redis is unavailable`                           | limits are off; Mini App sign-in and the bot do not work       |
+| dead job `broadcasts.fan-out`                             | a broadcast stands still; start the job again                  |
 | log line `Telegram cannot deliver updates`                | the webhook fails                                              |
 | database connections                                      | replicas times `DATABASE_POOL_MAX` comes near the server limit |
 | disk and age of the last backup                           | the usual                                                      |

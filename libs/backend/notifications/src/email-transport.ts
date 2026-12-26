@@ -24,7 +24,8 @@ export class EmailTransport implements OnApplicationShutdown {
     this.smtp = createTransport({
       url: config.SMTP_URL,
       pool: true,
-      maxConnections: 5,
+      // The slots of the worker are the limit. With fewer connections a password e-mail would wait here for bulk ones.
+      maxConnections: 100,
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
@@ -54,14 +55,15 @@ export class EmailTransport implements OnApplicationShutdown {
 }
 
 /**
- * A refused address or message is final. A refused login (also 5xx) is a mistake in the settings: worth a retry.
+ * A refused address or message is final. A refused login or sender (also 5xx) is a mistake in the settings: worth a
+ * retry.
  * Servers quote addresses and links in their answers, so only the codes go into the message.
  */
 export function emailFailure(error: unknown): Error {
   const { code, command, response, responseCode } = Object(error) as Record<string, unknown>;
   const detail = /^\d{3}(?:[ -]\d\.\d{1,3}\.\d{1,3})?/.exec(String(response ?? ''))?.[0];
   const message = ['SMTP', command, code, detail].filter(Boolean).join(' ');
-  const aboutThisMessage = code === 'EENVELOPE' || code === 'EMESSAGE';
+  const aboutThisMessage = (code === 'EENVELOPE' && command !== 'MAIL FROM') || code === 'EMESSAGE';
   const temporary = typeof responseCode === 'number' && responseCode < 500;
   return aboutThisMessage && !temporary ? new PermanentFailure(message) : new Error(message);
 }

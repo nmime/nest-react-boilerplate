@@ -2,6 +2,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineEntity, p } from '@mikro-orm/postgresql';
+import { Client } from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createMigration, migrateUp, migrationStatus } from './migrator';
 import { createDatabase, databaseUrl, dropDatabase } from './testing/server';
@@ -23,6 +24,28 @@ describe('migrator', () => {
     const runs = await Promise.all([migrateUp(url), migrateUp(url)]);
     expect(runs.flat()).toEqual(pending);
     expect(await migrationStatus(url)).toEqual({ executed: pending, pending: [] });
+  });
+
+  it('waits for another deployment without a snapshot, which would block an index that is built concurrently', async () => {
+    const other = new Client({ connectionString: url });
+    await other.connect();
+    try {
+      await other.query(`select pg_advisory_lock(hashtextextended('migrations', 0))`);
+      const run = migrateUp(url);
+      const waiting = async () => {
+        const { rows } = await other.query(
+          `select state, backend_xmin from pg_stat_activity
+           where datname = current_database() and query like '%pg_try_advisory_xact_lock%' and pid <> pg_backend_pid()`,
+        );
+        return rows;
+      };
+      await expect.poll(waiting).toEqual([{ state: 'idle in transaction', backend_xmin: null }]);
+      expect((await migrationStatus(url)).executed).toEqual([]);
+      await other.query(`select pg_advisory_unlock_all()`);
+      expect(await run).not.toEqual([]);
+    } finally {
+      await other.end();
+    }
   });
 
   it('never creates the database itself', async () => {

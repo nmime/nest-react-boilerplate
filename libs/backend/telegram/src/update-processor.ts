@@ -5,6 +5,8 @@ import type { Update } from 'grammy/types';
 import { grammySignal } from './bot';
 
 const initTimeoutMs = 5000;
+/** Until an update is handled its mark is short-lived, so an update of a process that died is taken again. */
+const claimMs = 60_000;
 /** Telegram keeps an undelivered update for a day. */
 const rememberMs = 2 * 24 * 60 * 60 * 1000;
 
@@ -32,11 +34,15 @@ export class UpdateProcessor implements BeforeApplicationShutdown {
       });
     }
     const { botInfo, api } = this.bot;
-    if (!(await this.redis.setIfAbsent(`telegram:update:${botInfo.id}:${update.update_id}`, '1', rememberMs))) return;
+    const mark = `telegram:update:${botInfo.id}:${update.update_id}`;
+    if (!(await this.redis.setIfAbsent(mark, 'claimed', claimMs))) {
+      if ((await this.redis.get(mark)) === 'handled') return;
+      throw unavailable('The update is being handled');
+    }
 
     const { chatId, from } = new Context(update, api, botInfo);
     const chat = chatId ?? from?.id ?? update.update_id;
-    const turn = (this.chats.get(chat) ?? Promise.resolve()).then(() => this.handle(update));
+    const turn = (this.chats.get(chat) ?? Promise.resolve()).then(() => this.handle(update, mark));
     this.chats.set(chat, turn);
     await turn;
     if (this.chats.get(chat) === turn) this.chats.delete(chat);
@@ -47,7 +53,7 @@ export class UpdateProcessor implements BeforeApplicationShutdown {
     await Promise.all(this.chats.values());
   }
 
-  private async handle(update: Update): Promise<void> {
+  private async handle(update: Update, mark: string): Promise<void> {
     try {
       await this.bot.handleUpdate(update);
     } catch (error) {
@@ -56,6 +62,9 @@ export class UpdateProcessor implements BeforeApplicationShutdown {
       const level = isExpected(cause) ? 'debug' : 'error';
       this.logger[level]('Update failed', { updateId: update.update_id, kind }, cause);
     }
+    await this.redis.set(mark, 'handled', rememberMs).catch((error: unknown) => {
+      this.logger.warn('An update may be handled twice', { updateId: update.update_id }, error);
+    });
   }
 }
 

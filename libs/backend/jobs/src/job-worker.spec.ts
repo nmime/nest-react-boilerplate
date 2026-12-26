@@ -12,15 +12,20 @@ type Payload = z.output<typeof work.schema>;
 /** The queue without a database; the SQL behind it has its own integration spec. */
 class FakeStore {
   waiting: ClaimedJob[] = [];
-  readonly claim = vi.fn(async (_: string[], limit: number) => this.waiting.splice(0, limit));
+  readonly claim = vi.fn(async (_: string[], bulk: boolean, limit: number) => {
+    const claimed = this.waiting.filter((job) => job.bulk === bulk).slice(0, limit);
+    this.waiting = this.waiting.filter((job) => !claimed.includes(job));
+    return claimed;
+  });
   readonly renew = vi.fn(async () => true);
   readonly complete = vi.fn(async () => true);
   readonly retry = vi.fn(async () => true);
   readonly bury = vi.fn(async () => true);
 
-  add(count: number) {
-    for (let n = 1; n <= count; n++) {
-      this.waiting.push({ id: `job-${n}`, name: work.name, payload: { n }, attempt: 1, leaseToken: `lease-${n}` });
+  add(count: number, { bulk = false, from = 1 } = {}) {
+    for (let n = from; n < from + count; n++) {
+      const id = `job-${n}`;
+      this.waiting.push({ id, name: work.name, payload: { n }, bulk, attempt: 1, leaseToken: `lease-${n}` });
     }
   }
 }
@@ -35,16 +40,17 @@ describe('JobWorker', () => {
       return handle(payload, context);
     }
   }
-  const start = (...handlers: JobHandler[]) => {
+  const startWith = (slots: number, ...handlers: JobHandler[]) => {
     const worker = new JobWorker(
       { getProviders: () => handlers.map((instance) => ({ instance })) } as unknown as DiscoveryService,
       store as unknown as JobStore,
       { withContext: (run: () => Promise<void>) => run() } as unknown as UnitOfWork,
-      { JOBS_CONCURRENCY: 2 },
+      { JOBS_CONCURRENCY: slots },
     );
     worker.onApplicationBootstrap();
     return worker;
   };
+  const start = (...handlers: JobHandler[]) => startWith(2, ...handlers);
 
   beforeEach(() => {
     vi.useFakeTimers();
@@ -69,6 +75,40 @@ describe('JobWorker', () => {
     ends.forEach((end) => end());
     await worker.beforeApplicationShutdown();
     expect(store.complete).toHaveBeenCalledTimes(3);
+  });
+
+  it('takes other jobs before bulk ones and never fills the last slot with these', async () => {
+    const ends = new Map<number, () => void>();
+    handle.mockImplementation(({ n }) => new Promise((resolve) => ends.set(n, resolve)));
+    const started = () => handle.mock.calls.map(([{ n }]) => n);
+    store.add(4, { bulk: true });
+    store.add(1, { from: 5 });
+    const worker = startWith(3, new WorkHandler());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started()).toEqual([5, 1, 2]);
+
+    ends.get(5)?.();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(started()).toEqual([5, 1, 2]);
+    store.add(1, { from: 6 });
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(started()).toEqual([5, 1, 2, 6]);
+
+    ends.get(1)?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(started()).toEqual([5, 1, 2, 6, 3]);
+    handle.mockResolvedValue();
+    ends.forEach((end) => end());
+    await worker.beforeApplicationShutdown();
+  });
+
+  it('runs bulk jobs also with a single slot', async () => {
+    handle.mockResolvedValue();
+    store.add(2, { bulk: true });
+    const worker = startWith(1, new WorkHandler());
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.complete).toHaveBeenCalledTimes(2);
+    await worker.beforeApplicationShutdown();
   });
 
   it('keeps polling after the database was away', async () => {

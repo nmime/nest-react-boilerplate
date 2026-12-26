@@ -6,9 +6,9 @@ export const localeSchema = z.enum(locales);
 
 /**
  * The start of every text that comes from outside. PostgreSQL stores neither U+0000 nor half of a surrogate pair, so
- * without this check such a text would be a 500.
+ * without this check such a text would be a 500. The browsers of the web apps lack `isWellFormed`.
  */
-export const textSchema = () => z.string().refine((text) => !text.includes('\0') && text.isWellFormed());
+export const textSchema = () => z.string().refine((text) => !/[\0\p{Cs}]/u.test(text));
 
 /** A server handler returns a Date (or an ISO string); the wire and the clients always see an ISO string. */
 export const isoDate = z

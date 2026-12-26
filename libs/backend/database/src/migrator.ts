@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { Migration, Migrator } from '@mikro-orm/migrations';
 import { type EntitySchema, type MigrationObject, MikroORM } from '@mikro-orm/postgresql';
 import { databaseConfig } from './config';
@@ -49,22 +50,27 @@ async function withOrm<T>(
   }
 }
 
+const turnLimitMs = 10 * 60_000;
 const configuredUrl = () => databaseConfig.load().DATABASE_URL;
 const names = (migrations: readonly { name: string }[]) => migrations.map(({ name }) => name);
 
 /**
  * Applies what is pending, each migration in its own transaction, and returns the names. A statement that cannot get
- * its table lock in 5 seconds fails instead of queueing all traffic behind it; run the command again then.
+ * its table lock in 5 seconds fails instead of queueing all traffic behind it; run the command again then. The lock
+ * that keeps two deployments apart and this limit belong to a session, so a pooler must not be in between.
  */
 export function migrateUp(url = configuredUrl()): Promise<string[]> {
   return withOrm(url, [], (orm) =>
     orm.em.fork().transactional(async (em) => {
-      // Overlapping deployments take turns. Waiting for the turn may last longer than waiting for a table.
-      await sql(
-        em,
-        `select set_config('lock_timeout', '10min', true), set_config('idle_in_transaction_session_timeout', '0', true)`,
-      );
-      await sql(em, `select pg_advisory_xact_lock(hashtextextended('migrations', 0))`);
+      await sql(em, `set local idle_in_transaction_session_timeout = 0`);
+      // Overlapping deployments take turns. A statement that waits for the lock would hold a snapshot, and
+      // `create index concurrently` in the other deployment waits for all of these: hence one short question a second.
+      const lock = `select 1 where pg_try_advisory_xact_lock(hashtextextended('migrations', 0))`;
+      const giveUpAt = Date.now() + turnLimitMs;
+      while ((await sql(em, lock)).length === 0) {
+        if (Date.now() > giveUpAt) throw new Error('Another deployment has been migrating for 10 minutes');
+        await sleep(1000);
+      }
       return names(await orm.migrator.up());
     }),
   );

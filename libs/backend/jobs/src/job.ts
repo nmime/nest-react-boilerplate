@@ -6,6 +6,8 @@ export interface JobDefinition<S extends z.ZodType = z.ZodType> {
   readonly schema: S;
   readonly maxAttempts: number;
   readonly timeoutMs: number;
+  /** Stored with every job, too. */
+  readonly bulk: boolean;
 }
 
 /**
@@ -15,6 +17,7 @@ export interface JobDefinition<S extends z.ZodType = z.ZodType> {
 export function defineJob<S extends z.ZodType>({
   maxAttempts = 8,
   timeoutMs = 30_000,
+  bulk = false,
   ...definition
 }: {
   name: string;
@@ -22,8 +25,10 @@ export function defineJob<S extends z.ZodType>({
   /** Failed runs before the job is dead; 8 attempts take about ten minutes. */
   maxAttempts?: number;
   timeoutMs?: number;
+  /** For work that comes by the thousand: it runs only while no other job is due, and never takes the last slot. */
+  bulk?: boolean;
 }): JobDefinition<S> {
-  return { ...definition, maxAttempts, timeoutMs };
+  return { ...definition, maxAttempts, timeoutMs, bulk };
 }
 
 export interface JobContext {

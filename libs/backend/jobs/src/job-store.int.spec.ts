@@ -25,7 +25,7 @@ describe('job queue in PostgreSQL', () => {
     database.em().transactional((em) => queue.enqueue(em, work, { n }, options));
   const jobs = () => database.em().find(Job, {}, { orderBy: { id: 'asc' } });
   const claimOne = async (): Promise<ClaimedJob> => {
-    const [job] = await store.claim([work.name], 1);
+    const [job] = await store.claim([work.name], false, 1);
     if (!job) throw new Error('Nothing to claim');
     return job;
   };
@@ -72,10 +72,19 @@ describe('job queue in PostgreSQL', () => {
     await enqueue(1, { runAt: new Date(Date.now() + 60_000) });
     await enqueue(2, { runAt: new Date(Date.now() - 1000) });
     await enqueue(3, { runAt: new Date(Date.now() - 2000) });
-    expect(await store.claim(['test.other'], 5)).toEqual([]);
-    expect(await store.claim([work.name], 1)).toMatchObject([{ payload: { n: 3 }, attempt: 1 }]);
-    const claims = await Promise.all([1, 2, 3].map(() => store.claim([work.name], 5)));
+    expect(await store.claim(['test.other'], false, 5)).toEqual([]);
+    expect(await store.claim([work.name], false, 1)).toMatchObject([{ payload: { n: 3 }, attempt: 1 }]);
+    const claims = await Promise.all([1, 2, 3].map(() => store.claim([work.name], false, 5)));
     expect(claims.flat().map(({ payload }) => payload)).toEqual([{ n: 2 }]);
+  });
+
+  it('keeps bulk jobs apart, so that their number does not matter to the others', async () => {
+    const many = defineJob({ name: 'test.many', schema: work.schema, bulk: true });
+    const names = [work.name, many.name];
+    await database.em().transactional((em) => queue.enqueue(em, many, { n: 1 }));
+    await enqueue(2);
+    expect(await store.claim(names, false, 5)).toMatchObject([{ payload: { n: 2 }, bulk: false }]);
+    expect(await store.claim(names, true, 5)).toMatchObject([{ payload: { n: 1 }, bulk: true }]);
   });
 
   it('takes back a job whose lease ran out and ignores the first worker from then on', async () => {

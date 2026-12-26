@@ -1,4 +1,8 @@
 {
-  "extends": "../../tsconfig.backend.json",
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "types": ["node"]
+  },
   "include": ["src", "playwright.config.ts"]
 }

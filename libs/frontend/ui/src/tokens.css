@@ -1,0 +1,4 @@
+@import 'tailwindcss';
+
+/* Tailwind scans the app that imports this file; the shared components live outside of it. */
+@source './';

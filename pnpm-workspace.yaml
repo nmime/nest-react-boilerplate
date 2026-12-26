@@ -1,215 +1,124 @@
 packages:
-  - 'apps/frontend/*'
-  - 'libs/backend'
-  - 'libs/frontend'
-  - 'packages/tooling'
+  - apps/*
+  - libs/common/*
+  - libs/backend/*
+  - libs/frontend/*
+  - tools
 
-# Applications are Nx projects rather than pnpm packages. Hoist the platform
-# dependency groups so app source resolves their external packages.
-shamefullyHoist: true
+# Every third-party version is written once, here. Packages refer to it with "catalog:".
+catalogMode: strict
+catalog:
+  # Workspace tooling
+  '@eslint/js': 10.0.1
+  '@nx/eslint-plugin': 23.3.3
+  '@types/node': 24.19.5
+  eslint: 10.17.0
+  eslint-plugin-jsx-a11y: 6.10.2
+  eslint-plugin-react-hooks: 7.1.1
+  nx: 23.3.3
+  prettier: 3.10.3
+  typescript: 6.0.3
+  typescript-eslint: 8.77.0
+  vite: 8.4.5
+  vitest: 4.1.12
+
+  # Shared
+  zod: 4.6.7
+
+  # Backend
+  '@fastify/cookie': 11.1.6
+  '@fastify/helmet': 13.2.1
+  '@mikro-orm/core': 7.2.16
+  '@mikro-orm/migrations': 7.2.16
+  '@mikro-orm/nestjs': 7.1.0
+  '@mikro-orm/postgresql': 7.2.16
+  '@nestjs/common': 12.7.6
+  '@nestjs/core': 12.7.6
+  '@nestjs/platform-fastify': 12.7.6
+  '@nestjs/testing': 12.7.6
+  '@tma.js/init-data-node': 2.0.8
+  '@types/nodemailer': 8.0.2
+  '@types/pg': 8.23.1
+  fastify: 5.12.10
+  grammy: 1.48.0
+  nodemailer: 11.1.0
+  openid-client: 6.9.1
+  pg: 8.23.1
+  pino: 10.4.0
+  pino-pretty: 13.2.0
+  redis: 6.4.0
+  reflect-metadata: 0.2.2
+  rxjs: 7.8.2
+  uuid: 14.0.3
+
+  # Telemetry: one release train, upgrade together
+  '@fastify/otel': 1.0.3
+  '@opentelemetry/api': 1.10.0
+  '@opentelemetry/exporter-trace-otlp-http': 0.303.0
+  '@opentelemetry/instrumentation': 0.303.0
+  '@opentelemetry/instrumentation-http': 0.303.0
+  '@opentelemetry/instrumentation-nestjs-core': 0.74.0
+  '@opentelemetry/instrumentation-pg': 0.80.0
+  '@opentelemetry/instrumentation-redis': 0.75.0
+  '@opentelemetry/sdk-node': 0.303.0
+
+  # Frontend
+  '@hookform/resolvers': 7.0.26
+  '@tailwindcss/vite': 4.3.5
+  '@tanstack/react-query': 5.108.9
+  '@tanstack/react-router': 1.171.0
+  '@tma.js/sdk': 3.3.0
+  '@types/react': 19.3.4
+  '@types/react-dom': 19.3.0
+  '@vitejs/plugin-react': 6.4.0
+  class-variance-authority: 0.7.1
+  clsx: 2.1.1
+  lucide-react: 1.95.0
+  radix-ui: 1.9.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  react-hook-form: 7.94.0
+  sonner: 2.0.8
+  tailwind-merge: 3.7.3
+  tailwindcss: 4.3.5
+
+  # Tests
+  '@playwright/test': 1.66.1
+  '@testcontainers/postgresql': 12.2.3
+  '@testing-library/dom': 10.4.2
+  '@testing-library/jest-dom': 7.0.1
+  '@testing-library/react': 16.3.3
+  '@testing-library/user-event': 14.6.15
+  happy-dom: 21.0.4
+  testcontainers: 12.2.3
 
 overrides:
-  # One React/DOM cohort across app, native, Storybook and auto-installed peers.
-  # Expo 57 owns this version; unconstrained optional peers must not fork it.
-  'react': '19.2.3'
-  'react-dom': '19.2.3'
-  # September 17 mature fix for GHSA-m9gg-hp2v-232j and GHSA-f596-whhp-79r4.
-  '@grpc/grpc-js@<1.14.5': '1.14.5'
-  '@fastify/static': '10.1.12'
-  'better-call': '1.4.0'
-  'better-auth': '1.7.27'
-  'drizzle-orm': '0.45.4'
-  'find-my-way': '9.9.0'
-  'kysely': '0.29.6'
-  'typescript': '6.0.3'
-  '@types/node': '24.19.2'
-  '@react-native/metro-config': '0.86.3'
-  # The 0.84.5 patch replaces Metro's vulnerable image-size 1 parser while
-  # retaining the React Native / Expo 0.84 API line.
-  'metro@0.84.4': '0.84.5'
-  'metro-config@0.84.4': '0.84.5'
-  'metro-transform-worker@0.84.4': '0.84.5'
-  '@expo/dom-webview': '57.0.1'
-  'rxjs': '7.8.2'
-  'tslib': '2.9.1'
-  '@nestjs/common': '12.6.0'
-  '@nestjs/core': '12.6.0'
-  '@nestjs/platform-fastify': '12.6.0'
-  '@nestjs/platform-express': '12.6.0'
-  '@nestjs/testing': '12.6.0'
-  'lodash': '4.18.1'
-  'brace-expansion@<2.0.0': '5.0.12'
-  'brace-expansion@>=2.0.0 <3.0.0': '5.0.12'
-  'picomatch@<3.0.0': '2.3.2'
-  'picomatch@>=4.0.0 <5.0.0': '4.0.7'
-  'path-to-regexp@>=8.0.0 <9.0.0': '8.4.2'
-  'serialize-javascript': '7.1.2'
-  'postcss': '8.5.33'
-  'follow-redirects': '1.16.3'
-  'axios': '1.20.0'
-  'fast-uri': '3.1.9'
-  # `@nestjs/platform-fastify` resolves its own Fastify range, so the direct
-  # dependency bump alone leaves a vulnerable copy in the tree.
-  'fastify@<5.12.1': '5.12.5'
-  'svgo@>=3.0.0 <4.0.0': '3.3.5'
-  'svgo@>=4.0.0 <4.1.0': '4.1.0'
-  'js-yaml@<4.0.0': '3.15.2'
-  'js-yaml@>=4.0.0 <5.0.0': '4.3.2'
-  'js-yaml@>=5.0.0 <5.4.1': '5.4.2'
-  'brace-expansion@>=4.0.0 <6.0.0': '5.0.12'
-  'yaml': '2.9.1'
-  'ajv@>=7.0.0 <9.0.0': '8.20.0'
-  'ws': '8.23.1'
-  'tmp@<0.2.7': '0.2.7'
-  'uuid@<11.1.1': '11.1.1'
-  'undici@<7.29.1': '7.30.0'
-  'undici@>=8.0.0 <8.12.2': '8.12.4'
-  'happy-dom@>=15.10.0 <20.10.6': '20.14.5'
-  'esbuild@<=0.24.2': '0.28.2'
-  'form-data@<4.0.6': '4.0.6'
-  'http-proxy-middleware@>=3.0.0 <3.0.7': '3.0.7'
-  '@opentelemetry/core@<2.8.0': '2.11.0'
-  'multer@>=2.0.0-alpha.1 <2.2.0': '2.4.0'
-  'nanoid@<3.3.18': '3.3.19'
-  'dompurify@<3.5.0': '3.5.1'
-  'webpack-dev-server@<5.2.5': '5.2.6'
-  'http-proxy-middleware@>=2.0.0 <2.0.10': '2.0.10'
-  # The pinned shadcn CLI brings an MCP SDK range that still resolves the
-  # vulnerable v1 Node adapter. Keep its dev-tool dependency on a mature
-  # patched adapter while the SDK range catches up.
-  '@hono/node-server': '2.1.1'
-  'hono@<4.13.16': '4.13.23'
-  'ip-address@<10.7.4': '10.7.7'
-  'smol-toml@<=1.7.0': '1.9.0'
-  'decode-uri-component@<0.5.1': '0.5.1'
-  'devalue@<5.9.1': '5.9.4'
-  '@xmldom/xmldom@<0.9.0': '0.8.15'
-  '@xmldom/xmldom@>=0.9.0': '0.9.12'
-  qs@<6.16.0: 6.16.0
-  react-native-worklets: 0.10.1
-  react-native-reanimated: 4.5.1
-  react-native-screens: 4.26.2
-  # Expo 57's native matrix, rather than unconstrained transitive peer ranges,
-  # owns the React Native animation/screen runtime above.
-  'image-size@>=2.0.0 <2.0.3': '2.0.4'
-  # October 4 fix for GHSA-ch52-4w7c-c8xp (max-stale cross-user cache
-  # disclosure). Astro and cacheable-request still resolve <=4.2.0 through
-  # their ^4.1.0 ranges, which the fix satisfies.
-  'http-cache-semantics@<=4.2.0': '4.3.0'
-  # December 4 refresh: lift transitive copies that Expo, Metro, Vike,
-  # TanStack Router, mobx-tanstack-query and the tooling CLIs still resolve
-  # below their first patched release, staying inside each package's major.
-  'compression@<1.8.2': '1.8.2'
-  'cross-spawn@>=7.0.0 <7.1.0': '7.1.2'
-  'node-forge@<1.4.4': '1.4.4'
-  'seroval@<1.6.11': '1.6.12'
-  'shell-quote@>=1.8.4 <1.11.0': '1.11.0'
-  'source-map-js@<1.2.2': '1.2.4'
-  'terser@>=5.0.0 <5.51.3': '5.51.4'
-  'vite@>=8.0.0 <8.1.6': '8.1.7'
-  'vite@>=8.3.0 <8.3.3': '8.3.8'
-  'sharp@<0.35.5': '0.35.5'
-  'zod@>=4.0.0 <4.6.6': '4.6.7'
+  # nx 23 pins an undici with several high advisories (GHSA-w293-vg96-wgc3 and others). Drop once nx ships a fixed one.
+  undici@>=7.0.0 <7.30.1: 7.30.5
+  # Works on ESLint 10; its last release only declares ESLint 9.
+  eslint-plugin-jsx-a11y>eslint:peer: ^10.0.0
 
-peerDependencyRules:
-  allowedVersions:
-    # The CSF plugin's optional wildcard peer is rewritten by pnpm's esbuild
-    # remediation. Record the actual workspace edge explicitly.
-    '@storybook/csf-plugin>esbuild': '0.28.2'
-    # jsx-a11y 6.10.2 still caps its peer range at ESLint 9. The plugin only uses
-    # the stable rule/flat-config surface, and the repo lints clean on ESLint 10,
-    # so pin the tested edge instead of holding the workspace back a major.
-    'eslint-plugin-jsx-a11y>eslint': '10.15.0'
+engineStrict: true
+savePrefix: ''
+# A stale node_modules gives an install hint; scripts never install on their own.
+verifyDepsBeforeRun: warn
 
-packageExtensions:
-  '@nx/react@23.2.1':
-    # Its optional development-server peer is Express 4; Nest 12 owns the
-    # separate Express 5 adapter. Keep both consumers on their supported API.
-    dependencies:
-      express: '4.22.3'
-  # Nest's file-type dependency reaches debug through this tokenizer. Declare
-  # the optional color peer here so root and backend workspace installs share
-  # one NestJS singleton graph instead of resolving peer-context duplicates.
-  '@tokenizer/inflate@0.4.1':
-    dependencies:
-      supports-color: '10.2.2'
-  '@stryker-mutator/core@10.1.1':
-    # Stryker dynamically imports TypeScript without declaring it.
-    dependencies:
-      typescript: 6.0.3
-  'react-native-worklets@0.10.1':
-    # The compiled Babel plugin still imports these undeclared packages.
-    dependencies:
-      '@babel/generator': '7.29.7'
-      '@babel/traverse': '7.29.7'
-  '@tamagui/popper@2.7.7':
-    dependencies:
-      react-dom: 19.2.3
-  '@tamagui/floating@2.7.7':
-    dependencies:
-      react-dom: 19.2.3
-
-# Supply-chain quarantine: reject versions published less than a day ago.
-# Newly published versions require an explicit, reviewed package/version exception.
-minimumReleaseAge: 1440
-
-# Preserve registry provenance and reject untrusted transitive Git/tarball sources.
+# Supply chain: three days of quarantine, no provenance downgrades, registry sources only.
+minimumReleaseAge: 4320
 trustPolicy: no-downgrade
-# Existing registry-signed releases predating provenance adoption remain installable;
-# trust downgrades in releases from the last week still fail closed.
+# Releases older than a week may predate provenance adoption.
 trustPolicyIgnoreAfter: 10080
 blockExoticSubdeps: true
 
-auditConfig:
-  # Two production advisories currently have no fixed release anywhere in the
-  # tree, so no dependency action can clear them:
-  # - GHSA-86w9-cpqp-85rv (node-forge, via Expo CLI tooling)
-  # - GHSA-vfj7-8cjw-p6xm (braces, via Metro/Tamagui file watchers)
-  # Both are DoS vectors in build-time tooling, not in shipped server request
-  # paths. Scope the exceptions to exactly these advisories instead of raising
-  # the audit level, and revisit once upstream ships fixed releases.
-  ignoreGhsas:
-    - GHSA-86w9-cpqp-85rv
-    - GHSA-vfj7-8cjw-p6xm
-    # Fixed only across a major boundary that the pinned dependents cannot take:
-    # - GHSA-mrhx-c7xc-m3w5: zod 3 has no patched release; only Expo CLI and
-    #   Expo Router build tooling resolve zod 3. Every zod 4 copy is lifted to a
-    #   patched release by the override above.
-    # - GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c (glob) and
-    #   GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4 (minimatch): patched only in
-    #   glob 13.0.7/14.0.6 and minimatch 11, while Expo, testcontainers'
-    #   archiver and @fastify/static/@fastify/otel pin older majors. Every
-    #   pattern they evaluate is repository or deployment configuration, never
-    #   request input.
-    # - GHSA-c6wh-w8c3-cv3g (glob absolute `ignore` bypass when root/cwd
-    #   contains braces): patched only in glob 14.0.6, with no 7.x/10.x/13.x
-    #   backport, and reached through the same pinned older-major dependents.
-    #   The same repository/deployment-configuration-only reasoning applies.
-    - GHSA-mrhx-c7xc-m3w5
-    - GHSA-3g3m-2fjr-6pw4
-    - GHSA-qxr8-q827-836c
-    - GHSA-c6wh-w8c3-cv3g
-    - GHSA-g3hv-75wg-m249
-    - GHSA-c859-jr93-m5j4
-
-# Keep dependency reconciliation explicit. The pnpm resolver otherwise attempts an
-# implicit install before every script, which makes local and CI runs mutate
-# node_modules instead of failing with an actionable install instruction.
-verifyDepsBeforeRun: false
-
+# Install scripts run only for packages listed as true.
 allowBuilds:
-  '@fission-ai/openspec': false
-  '@nestjs/core': true
-  '@parcel/watcher': true
-  '@prisma/client': true
-  '@scarf/scarf': false
-  '@swc/core': true
-  better-sqlite3: true
+  '@nestjs/core': false
   cpu-features: false
-  esbuild: true
-  less: false
   nx: true
   protobufjs: false
-  sharp: true
   ssh2: false
-  unrs-resolver: false
+
+# Packages may ship assistant skills; none are linked into the workspace.
+permissions:
+  '@tanstack/react-router':
+    skills: false

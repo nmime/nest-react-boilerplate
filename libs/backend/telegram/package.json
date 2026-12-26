@@ -1,0 +1,42 @@
+{
+  "name": "@app/telegram",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:int": "vitest run --config ../../../vitest.int.config.ts"
+  },
+  "dependencies": {
+    "@app/auth": "workspace:*",
+    "@app/contracts": "workspace:*",
+    "@app/core": "workspace:*",
+    "@app/database": "workspace:*",
+    "@app/i18n": "workspace:*",
+    "@app/jobs": "workspace:*",
+    "@app/notifications": "workspace:*",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/postgresql": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "fastify": "catalog:",
+    "grammy": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "platform:backend",
+      "layer:feature"
+    ]
+  }
+}

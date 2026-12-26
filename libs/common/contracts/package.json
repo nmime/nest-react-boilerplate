@@ -1,0 +1,24 @@
+{
+  "name": "@app/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@app/i18n": "workspace:*",
+    "zod": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "platform:common",
+      "layer:common"
+    ]
+  }
+}

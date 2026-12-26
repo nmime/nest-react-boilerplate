@@ -1,0 +1,40 @@
+{
+  "name": "@app/notifications",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:int": "vitest run --config ../../../vitest.int.config.ts"
+  },
+  "dependencies": {
+    "@app/contracts": "workspace:*",
+    "@app/core": "workspace:*",
+    "@app/database": "workspace:*",
+    "@app/i18n": "workspace:*",
+    "@app/jobs": "workspace:*",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/postgresql": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "nodemailer": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@nestjs/testing": "catalog:",
+    "@types/nodemailer": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "platform:backend",
+      "layer:feature"
+    ]
+  }
+}

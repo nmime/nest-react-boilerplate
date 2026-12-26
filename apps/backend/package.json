@@ -1,0 +1,67 @@
+{
+  "name": "@app/backend",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node dev.ts",
+    "build": "vite build",
+    "cli": "vite build --logLevel error && node --env-file-if-exists=../../.env --enable-source-maps dist/cli.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:int": "vitest run --config ../../vitest.int.config.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "catalog:",
+    "@fastify/helmet": "catalog:",
+    "@fastify/otel": "catalog:",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/migrations": "catalog:",
+    "@mikro-orm/nestjs": "catalog:",
+    "@mikro-orm/postgresql": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/core": "catalog:",
+    "@nestjs/platform-fastify": "catalog:",
+    "@opentelemetry/api": "catalog:",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:",
+    "@opentelemetry/instrumentation": "catalog:",
+    "@opentelemetry/instrumentation-http": "catalog:",
+    "@opentelemetry/instrumentation-nestjs-core": "catalog:",
+    "@opentelemetry/instrumentation-pg": "catalog:",
+    "@opentelemetry/instrumentation-redis": "catalog:",
+    "@opentelemetry/sdk-node": "catalog:",
+    "@tma.js/init-data-node": "catalog:",
+    "fastify": "catalog:",
+    "grammy": "catalog:",
+    "nodemailer": "catalog:",
+    "openid-client": "catalog:",
+    "pino": "catalog:",
+    "pino-pretty": "catalog:",
+    "redis": "catalog:",
+    "reflect-metadata": "catalog:",
+    "rxjs": "catalog:",
+    "uuid": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@app/audit": "workspace:*",
+    "@app/auth": "workspace:*",
+    "@app/broadcasts": "workspace:*",
+    "@app/contracts": "workspace:*",
+    "@app/core": "workspace:*",
+    "@app/database": "workspace:*",
+    "@app/i18n": "workspace:*",
+    "@app/jobs": "workspace:*",
+    "@app/notes": "workspace:*",
+    "@app/notifications": "workspace:*",
+    "@app/telegram": "workspace:*",
+    "@nestjs/testing": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "platform:backend",
+      "layer:app"
+    ]
+  }
+}

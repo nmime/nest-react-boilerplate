@@ -1,10 +1,10 @@
 import { useApiQuery, useI18n } from '@app/client';
 import { roles, usersApi, userStatuses, type UserSummary } from '@app/contracts';
-import type { Column } from '@app/ui';
+import { type Column, SearchField } from '@app/ui';
 import { keepPreviousData } from '@tanstack/react-query';
 import { getRouteApi, Link } from '@tanstack/react-router';
 import { RoleBadges, UserStatusBadge } from '../shared/labels';
-import { Filters, ListTable, SearchFilter, SelectFilter, useListSearch } from '../shared/list-page';
+import { Filters, ListTable, SelectFilter, useListSearch } from '../shared/list-page';
 import { Page, Time } from '../shared/page';
 
 const route = getRouteApi('/console/users');
@@ -40,10 +40,10 @@ export function UsersPage() {
   return (
     <Page title={t('users.title')}>
       <Filters>
-        <SearchFilter
+        <SearchField
           label={t('users.search')}
-          value={search.search}
-          onChange={(value) => setFilters({ search: value })}
+          value={search.search ?? ''}
+          onSearch={(value) => setFilters({ search: value || undefined })}
         />
         <SelectFilter
           label={t('users.status')}

@@ -1,23 +1,15 @@
-import { useErrorMessage, useSession } from '@app/client';
+import { useErrorMessage, useSession, useSessionGuards } from '@app/client';
 import { toast } from '@app/ui';
 import { useRouter } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 
 /** Reacts to the session wherever it changed: runs the route guards again and applies the language of the account. */
 export function SessionSync() {
   const router = useRouter();
-  const { status, user } = useSession();
+  const { user } = useSession();
   const describe = useErrorMessage();
-  const account = status === 'loading' ? undefined : (user?.id ?? null);
   const locale = user?.locale;
-  const seen = useRef(account);
-
-  useEffect(() => {
-    if (account === undefined || account === seen.current) return;
-    // The first answer is the one the guards have already used.
-    if (seen.current !== undefined) void router.invalidate();
-    seen.current = account;
-  }, [account, router]);
+  useSessionGuards(router);
 
   useEffect(() => {
     const { i18n } = router.options.context;

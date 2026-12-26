@@ -50,7 +50,15 @@ export function RouteError({ error }: ErrorComponentProps) {
       </Page>
     );
   }
-  return <LoadError message={describe(error)} retry={() => void router.invalidate()} />;
+  return (
+    <div role="alert">
+      <Page title={t('common.loadFailed')} description={describe(error)}>
+        <Button variant="secondary" onClick={() => void router.invalidate()}>
+          {t('common.retry')}
+        </Button>
+      </Page>
+    </div>
+  );
 }
 
 export function NotFound() {

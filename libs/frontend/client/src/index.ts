@@ -2,13 +2,14 @@ export { type ApiClient, type ApiClientOptions, createApiClient, type VariablesO
 export { ApiError, type ApiErrorCode } from './api/api-error';
 export { useApiInfiniteQuery, useApiMutation, useApiQuery } from './api/hooks';
 export { type AppQueryClient, createAppQueryClient, useAppQueryClient } from './api/query-client';
-export { useErrorMessage } from './error-message';
+export { useCodeMessage, useErrorMessage } from './error-message';
+export { FormError, submitTo, useZodForm } from './forms/form';
+export { UnsavedChanges, useConfirmLoss, useUnsavedChanges } from './forms/unsaved-changes';
 export { createFormatters, type Formatters } from './i18n/formatters';
 export { type Catalogs, createI18n, defineCatalogs, type I18n } from './i18n/i18n';
 export { I18nProvider, type MessageKey, type Register, useFormatters, useI18n } from './i18n/i18n-provider';
 export { importWithRetry } from './import-with-retry';
 export { QueryBoundary, type QueryErrorProps, QueryViews } from './query-boundary';
 export { parseSearch, searchOf, stringifySearch } from './search-params';
-export { ensureSession, refreshSession, useSession } from './session/session';
-export { bootTheme } from './theme/boot-theme';
+export { ensureSession, refreshSession, useSession, useSessionGuards } from './session/session';
 export { type ThemePreference, useTheme } from './theme/use-theme';

@@ -1,8 +1,8 @@
-import { bootTheme } from '@app/client/boot-theme';
+import { bootTheme } from '@app/client/boot';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter } from '@tanstack/react-router';
 import { emitEvent, mockTelegramEnv } from '@tma.js/sdk';
 import { expect, it, vi } from 'vitest';
-import { bootTelegramTheme } from '../boot';
+import { bootTelegramTheme } from './boot-theme';
 import type { Launch } from './launch';
 import { startTelegram } from './telegram';
 

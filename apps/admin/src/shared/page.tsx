@@ -8,11 +8,15 @@ import { type ReactNode, useEffect } from 'react';
 /** Stands in a table or a list of facts where there is nothing to show. */
 export const noValue = '–';
 
-/** Heading, browser tab title and content of a page. */
-export function Page({ title, children, ...header }: PageHeaderProps & { title: string; children: ReactNode }) {
+export function usePageTitle(title: string) {
   useEffect(() => {
     document.title = `${title} · ${productName}`;
   }, [title]);
+}
+
+/** Heading, browser tab title and content of a page. */
+export function Page({ title, children, ...header }: PageHeaderProps & { title: string; children: ReactNode }) {
+  usePageTitle(title);
   return (
     <>
       <PageHeader title={title} {...header} />
@@ -24,7 +28,7 @@ export function Page({ title, children, ...header }: PageHeaderProps & { title: 
 /** The way from an object to the list it belongs to. */
 export function BackLink({ to, children }: Pick<LinkProps, 'to'> & { children: ReactNode }) {
   return (
-    <Link to={to} className="-ml-1 inline-flex items-center gap-0.5 rounded-sm hover:text-foreground">
+    <Link to={to} className="-ml-1 inline-flex min-h-11 items-center gap-1 hover:text-foreground sm:min-h-6">
       <ChevronLeft aria-hidden className="size-4" />
       {children}
     </Link>

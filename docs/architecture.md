@@ -50,7 +50,8 @@ One endpoint, for example "create a note", is defined once and used on both side
 6. The controller calls the service. The service uses the `EntityManager` of this request.
 7. The result passes the response schema, so a field that the contract does not name never leaves the process.
 8. Whatever is thrown becomes `application/problem+json` (RFC 9457) with a `code` from the closed list in
-   `libs/common/contracts/src/problem.ts`. The page shows its own text for that code.
+   `libs/common/contracts/src/problem.ts`. The text is already in the language of the
+   person, so the page shows it as it is.
 
 The request id is in the log lines, in the `x-request-id` header, in problem bodies, in audit events and in calls to
 other services.

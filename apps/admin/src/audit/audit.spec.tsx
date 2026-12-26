@@ -1,7 +1,8 @@
+import { page } from '@app/client/testing';
 import { auditApi, type AuditEvent } from '@app/contracts';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asRole, page } from '../testing/api';
+import { asRole } from '../testing/accounts';
 import { renderApp } from '../testing/render-app';
 
 const actorId = '01900000-0000-7000-8000-000000000001';

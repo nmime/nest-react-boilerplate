@@ -1,7 +1,8 @@
+import { page, problem, stubApi } from '@app/client/testing';
 import { auditApi, authApi, jobsApi, meApi, usersApi } from '@app/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asRole, Failure, page, signedIn, signedOut, stubApi } from '../testing/api';
+import { asRole, signedIn, signedOut } from '../testing/accounts';
 import { renderApp } from '../testing/render-app';
 
 const options = { providers: [], telegramBot: null };
@@ -12,12 +13,12 @@ it('signs in and opens the page that was asked for', async () => {
     .on(meApi.get, () => session)
     .on(authApi.options, options)
     .on(usersApi.list, page([]))
-    .on(authApi.login, new Failure('invalid_credentials', 401));
+    .on(authApi.login, problem('invalid_credentials', 401));
   const { user, url } = await renderApp('/users?status=blocked');
 
   await user.type(await screen.findByLabelText('Email'), 'Ann@Example.com');
   await user.type(screen.getByLabelText('Password'), 'wrong{Enter}');
-  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Detail of invalid_credentials.');
 
   api.on(authApi.login, () => (session = signedIn('support')));
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
@@ -31,10 +32,10 @@ it('starts a provider sign-in that returns to the wanted page', async () => {
   const api = stubApi()
     .on(meApi.get, signedOut)
     .on(authApi.options, { providers: ['google'], telegramBot: null })
-    .on(authApi.startProvider, new Failure('unavailable', 503));
+    .on(authApi.startProvider, problem('unavailable', 503));
   const { user } = await renderApp('/jobs');
   await user.click(await screen.findByRole('button', { name: 'Continue with Google' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('not available');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Detail of unavailable.');
   expect(api.sent(authApi.startProvider)).toMatchObject([
     { params: { provider: 'google' }, body: { returnTo: '/admin/jobs' } },
   ]);
@@ -90,4 +91,17 @@ it('switches the language from the account menu', async () => {
   await user.click(await screen.findByRole('button', { name: 'Account menu of Ann Admin' }));
   await user.click(await screen.findByRole('menuitemradio', { name: 'Русский' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'Пользователи' })).toBeInTheDocument();
+});
+
+it('says why a provider sign-in failed', async () => {
+  stubApi();
+  await renderApp('/sign-in?error=email_not_verified');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Confirm your email address first.');
+});
+
+it('names the page that does not load', async () => {
+  asRole('support').on(meApi.get, problem('internal', 500));
+  await renderApp('/users');
+  expect(await screen.findByRole('heading', { level: 1, name: 'Could not load this' })).toBeVisible();
+  expect(document.title).toMatch(/^Could not load this · /);
 });

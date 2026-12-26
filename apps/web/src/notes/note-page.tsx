@@ -33,7 +33,12 @@ export function NotePage() {
   const { t } = useI18n();
   const { dateTime } = useFormatters();
   const { id } = route.useParams();
-  const note = useApiQuery(notesApi.get, { params: { id } });
+  // It may have been changed on another device: whoever edits it starts from the newest text.
+  const note = useApiQuery(
+    notesApi.get,
+    { params: { id } },
+    { refetchOnMount: 'always', refetchOnWindowFocus: 'always' },
+  );
   return (
     <Page
       title={t('notes.edit')}

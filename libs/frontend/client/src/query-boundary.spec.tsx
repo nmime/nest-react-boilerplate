@@ -1,16 +1,17 @@
-import { type Note, notesApi } from '@app/contracts';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it } from 'vitest';
 import { useApiInfiniteQuery, useApiQuery } from './api/hooks';
 import { QueryBoundary, QueryViews } from './query-boundary';
-import { createHarness, json, problem, stubFetch } from './testing/harness';
+import { page, problem, stubApi } from './testing/api';
+import { createHarness } from './testing/harness';
+import { thingsApi } from './testing/things';
 
-function Notes() {
-  const query = useApiInfiniteQuery(notesApi.list, {});
+function Things() {
+  const query = useApiInfiniteQuery(thingsApi.list, {});
   return (
-    <QueryBoundary query={query} empty={<p>No notes</p>}>
-      {(notes) => notes.map((note) => <p key={note.id}>{note.title}</p>)}
+    <QueryBoundary query={query} empty={<p>No things</p>}>
+      {(things) => things.map(({ id, title }) => <p key={id}>{title}</p>)}
     </QueryBoundary>
   );
 }
@@ -21,28 +22,26 @@ const views = {
 };
 
 it('goes from loading over an error with retry to the content', async () => {
-  const answers = [
-    problem('conflict', 409),
-    json({ items: [{ id: '1', title: 'First' } satisfies Partial<Note>], nextCursor: null }),
-  ];
-  stubFetch(() => answers.shift() ?? json({}));
+  const api = stubApi().on(thingsApi.list, problem('conflict', 409));
   const { wrapper } = await createHarness();
   render(
     <QueryViews value={views}>
-      <Notes />
+      <Things />
     </QueryViews>,
     { wrapper },
   );
   expect(screen.getByText('Loading')).toBeInTheDocument();
-  await userEvent.click(await screen.findByRole('button', { name: 'Already changed' }));
+  const retry = await screen.findByRole('button', { name: 'conflict. Detail of conflict.' });
+  api.on(thingsApi.list, page([{ id: '1', title: 'First' }]));
+  await userEvent.click(retry);
   expect(await screen.findByText('First')).toBeInTheDocument();
 });
 
 it('shows the empty view for an empty list, also inside a page', async () => {
-  stubFetch(() => json({ items: [], nextCursor: null }));
+  stubApi().on(thingsApi.list, page([]));
   const { wrapper } = await createHarness();
   function FirstPage() {
-    const query = useApiQuery(notesApi.list, {});
+    const query = useApiQuery(thingsApi.list, {});
     return (
       <QueryBoundary query={query} empty="Nothing here">
         {({ items }) => items.length}
@@ -51,11 +50,32 @@ it('shows the empty view for an empty list, also inside a page', async () => {
   }
   render(
     <>
-      <Notes />
+      <Things />
       <FirstPage />
     </>,
     { wrapper },
   );
-  expect(await screen.findByText('No notes')).toBeInTheDocument();
+  expect(await screen.findByText('No things')).toBeInTheDocument();
   expect(await screen.findByText('Nothing here')).toBeInTheDocument();
+});
+
+it('shows nothing while loading when told so, not the default of the app', async () => {
+  stubApi().on(thingsApi.list, page([]));
+  const { wrapper } = await createHarness();
+  function Quiet() {
+    const query = useApiQuery(thingsApi.list, {});
+    return (
+      <QueryBoundary query={query} loading={null}>
+        {() => 'Loaded'}
+      </QueryBoundary>
+    );
+  }
+  render(
+    <QueryViews value={views}>
+      <Quiet />
+    </QueryViews>,
+    { wrapper },
+  );
+  expect(screen.queryByText('Loading')).not.toBeInTheDocument();
+  expect(await screen.findByText('Loaded')).toBeInTheDocument();
 });

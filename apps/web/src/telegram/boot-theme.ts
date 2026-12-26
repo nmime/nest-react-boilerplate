@@ -1,37 +1,7 @@
-/*
- * What index.html runs before the first paint, as one small file written by vite.config.ts. The functions are sent as
- * source text, so none of them may refer to anything outside itself.
- */
-
-/** Shows the message of the boot shell when the app cannot start: a file is missing, the start fails or takes too long. */
-export function watchBoot(): void {
-  function fail() {
-    const shell = document.querySelector('[data-boot]');
-    // React has replaced the shell: from here on the app reports its own errors.
-    if (!shell) return;
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem('locale');
-    } catch {
-      // Storage is blocked: use the language of the browser.
-    }
-    const language = (saved ?? navigator.language).startsWith('ru') ? 'ru' : 'en';
-    shell.querySelector('[data-boot-wait]')?.setAttribute('hidden', '');
-    shell.querySelector('[data-boot-failed]')?.removeAttribute('hidden');
-    for (const text of shell.querySelectorAll('[lang]')) {
-      text.toggleAttribute('hidden', text.getAttribute('lang') !== language);
-    }
-    shell.querySelector('button')?.addEventListener('click', () => location.reload());
-  }
-  // The capture phase also sees scripts and styles that fail to load.
-  window.addEventListener('error', fail, true);
-  window.addEventListener('unhandledrejection', fail);
-  setTimeout(fail, 15_000);
-}
-
 /**
  * In Telegram the theme "system" means the theme of Telegram, which can differ from the one of the device.
  * Runs after bootTheme, whose choice it corrects. The Mini App reports later changes with a `telegramtheme` event.
+ * Sent as source text like the functions of `@app/client/boot`: it may not refer to anything outside itself.
  */
 export function bootTelegramTheme(): void {
   const root = document.documentElement;

@@ -1,7 +1,9 @@
-import { endpoint, meApi, notesApi } from '@app/contracts';
+import { endpoint, meApi } from '@app/contracts';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { hang, json, problem, stubFetch } from '../testing/harness';
+import { json, problem } from '../testing/api';
+import { hang, stubFetch } from '../testing/harness';
+import { thingsApi } from '../testing/things';
 import { createApiClient } from './api-client';
 
 const onUnauthorized = vi.fn();
@@ -36,7 +38,7 @@ describe('request', () => {
   it('sends the language, a request id and the JSON body', async () => {
     const fetchMock = stubFetch(() => json({}, { status: 201 }));
 
-    await api.call(notesApi.create, { body: { title: 'A' } });
+    await api.call(thingsApi.create, { body: { title: 'A' } });
 
     const init = fetchMock.mock.calls[0]?.[1];
     const headers = new Headers(init?.headers);
@@ -56,7 +58,7 @@ describe('request', () => {
 describe('answer', () => {
   it('returns nothing for 204', async () => {
     stubFetch(() => new Response(null, { status: 204 }));
-    await expect(api.call(notesApi.remove, { params: { id: '1' } })).resolves.toBeUndefined();
+    await expect(api.call(thingsApi.remove, { params: { id: '1' } })).resolves.toBeUndefined();
   });
 
   it.each([

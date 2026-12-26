@@ -1,8 +1,9 @@
-import { notesApi } from '@app/contracts';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { useApiQuery } from '../api/hooks';
-import { account, createHarness, json, problem, stubFetch } from '../testing/harness';
+import { json, page, person, problem } from '../testing/api';
+import { createHarness, stubFetch } from '../testing/harness';
+import { thingsApi } from '../testing/things';
 import { ensureSession, refreshSession, useSession } from './session';
 
 const signedOut = () => problem('unauthorized', 401);
@@ -20,7 +21,7 @@ describe('session', () => {
   });
 
   it('knows the account and its permissions', async () => {
-    stubFetch(() => json(account('ann', ['users:read'])));
+    stubFetch(() => json(person({ id: 'ann', permissions: ['users:read'] })));
     const { run } = await createHarness();
     const { result } = run(() => useSession());
     await waitFor(() => expect(result.current.user?.id).toBe('ann'));
@@ -30,7 +31,7 @@ describe('session', () => {
   });
 
   it('asks once for many guards and fails when the API cannot be asked', async () => {
-    const fetchMock = stubFetch(() => json(account('ann')));
+    const fetchMock = stubFetch(() => json(person({ id: 'ann' })));
     const { client } = await createHarness();
     await Promise.all([ensureSession(client), ensureSession(client)]);
     await expect(ensureSession(client)).resolves.toMatchObject({ id: 'ann' });
@@ -47,7 +48,7 @@ describe('session', () => {
       new Promise<Response>((resolve) => {
         answerOld = resolve;
       }),
-      Promise.resolve(json(account('ann'))),
+      Promise.resolve(json(person({ id: 'ann' }))),
     ];
     stubFetch(() => answers.shift() ?? signedOut());
     const { client } = await createHarness();
@@ -64,17 +65,17 @@ describe('session', () => {
     let valid = true;
     const fetchMock = stubFetch((url) => {
       if (!valid) return signedOut();
-      return json(url === '/api/me' ? account('ann') : { items: [], nextCursor: null });
+      return json(url === '/api/me' ? person({ id: 'ann' }) : page([]));
     });
     const { run, client, onError } = await createHarness();
-    await client.api.call(notesApi.list, {});
+    await client.api.call(thingsApi.list, {});
     client.setQueryData(['private'], 'secret');
     const { result } = run(() => useSession());
     await waitFor(() => expect(result.current.status).toBe('signed-in'));
 
     valid = false;
     fetchMock.mockClear();
-    const calls = [notesApi.list, notesApi.list].map((list) => client.api.call(list, {}));
+    const calls = [thingsApi.list, thingsApi.list].map((list) => client.api.call(list, {}));
     await Promise.allSettled(calls);
 
     await waitFor(() => expect(result.current.status).toBe('signed-out'));
@@ -84,26 +85,26 @@ describe('session', () => {
   });
 
   it('keeps the session when a late 401 is older than the sign-in', async () => {
-    stubFetch((url) => (url === '/api/me' ? json(account('ann')) : signedOut()));
+    stubFetch((url) => (url === '/api/me' ? json(person({ id: 'ann' })) : signedOut()));
     const { client } = await createHarness();
     await ensureSession(client);
-    await expect(client.api.call(notesApi.list, {})).rejects.toMatchObject({ code: 'unauthorized' });
+    await expect(client.api.call(thingsApi.list, {})).rejects.toMatchObject({ code: 'unauthorized' });
     await expect(ensureSession(client)).resolves.toMatchObject({ id: 'ann' });
   });
 
   it('signs out, or stays signed in and reports when that fails', async () => {
     let answer = () => problem('unavailable', 503, { detail: 'Try later' });
-    stubFetch((url) => (url === '/api/auth/logout' ? answer() : json(account('ann'))));
+    stubFetch((url) => (url === '/api/auth/logout' ? answer() : json(person({ id: 'ann' }))));
     const { run, onError } = await createHarness();
     const { result } = run(() => ({
       session: useSession(),
-      notes: useApiQuery(notesApi.list, {}, { enabled: false }),
+      things: useApiQuery(thingsApi.list, {}, { enabled: false }),
     }));
     await waitFor(() => expect(result.current.session.status).toBe('signed-in'));
 
     await act(() => result.current.session.signOut());
     expect(result.current.session.status).toBe('signed-in');
-    expect(onError).toHaveBeenCalledWith('Try later', expect.anything());
+    expect(onError).toHaveBeenCalledWith('unavailable. Try later', expect.anything());
 
     answer = done;
     await act(() => result.current.session.signOut());

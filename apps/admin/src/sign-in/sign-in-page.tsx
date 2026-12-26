@@ -1,18 +1,16 @@
-import { useApiMutation, useApiQuery, useErrorMessage, useI18n, useSession } from '@app/client';
+import { FormError, useApiMutation, useApiQuery, useCodeMessage, useI18n, useSession, useZodForm } from '@app/client';
 import { authApi, productName } from '@app/contracts';
-import { Button, Card, CardContent, CardHeader, Field, Input } from '@app/ui';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { Alert, Button, Card, CardContent, CardHeader, Field, Input } from '@app/ui';
 import { getRouteApi } from '@tanstack/react-router';
-import { useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { usePageTitle } from '../shared/page';
 
 const route = getRouteApi('/sign-in');
 
 export function SignInPage() {
   const { t } = useI18n();
-  const describe = useErrorMessage();
+  const describeCode = useCodeMessage();
   const { refresh } = useSession();
-  const { returnTo = import.meta.env.BASE_URL } = route.useSearch();
+  const { returnTo = import.meta.env.BASE_URL, error: refusal } = route.useSearch();
   const options = useApiQuery(authApi.options, {});
   // The new session makes the guard of this route run again, and that opens the wanted page.
   const login = useApiMutation(authApi.login, { silentError: true, onSuccess: () => refresh() });
@@ -20,33 +18,25 @@ export function SignInPage() {
     silentError: true,
     onSuccess: ({ authorizationUrl }) => window.location.assign(authorizationUrl),
   });
-  const { register, handleSubmit, formState } = useForm({
-    resolver: zodResolver(authApi.login.schemas.body),
-    defaultValues: { email: '', password: '' },
-  });
+  const { register, handleSubmit, formState } = useZodForm(authApi.login.schemas.body, { email: '', password: '' });
   const error = login.error ?? provider.error;
 
-  useEffect(() => {
-    document.title = `${t('signIn.title')} · ${productName}`;
-  }, [t]);
+  usePageTitle(t('signIn.title'));
 
   return (
     <main className="mx-auto grid min-h-(--app-height) max-w-sm content-center px-4 py-8">
       <Card>
         <CardHeader as="h1" title={t('signIn.title')} description={t('signIn.text', { product: productName })} />
         <CardContent className="grid gap-4">
+          {refusal && !error && <Alert>{describeCode(refusal)}</Alert>}
+          <FormError error={error} />
           <form noValidate className="grid gap-4" onSubmit={handleSubmit((body) => login.mutate({ body }))}>
-            <Field label={t('signIn.email')} error={formState.errors.email && t('signIn.emailError')}>
+            <Field label={t('signIn.email')} error={formState.errors.email?.message}>
               <Input type="email" autoComplete="username" {...register('email')} />
             </Field>
-            <Field label={t('signIn.password')} error={formState.errors.password && t('signIn.passwordError')}>
+            <Field label={t('signIn.password')} error={formState.errors.password?.message}>
               <Input type="password" autoComplete="current-password" {...register('password')} />
             </Field>
-            {error && (
-              <p role="alert" className="text-destructive">
-                {describe(error)}
-              </p>
-            )}
             <Button type="submit" pending={login.isPending}>
               {t('signIn.submit')}
             </Button>

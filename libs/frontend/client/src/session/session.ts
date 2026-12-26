@@ -1,5 +1,7 @@
 import { authApi, type Me, meApi, type Permission } from '@app/contracts';
 import { CancelledError, queryOptions, useQuery } from '@tanstack/react-query';
+import type { AnyRouter } from '@tanstack/react-router';
+import { useEffect, useRef } from 'react';
 import type { ApiError } from '../api/api-error';
 import { isUnauthorized } from '../api/api-error';
 import { useApiMutation } from '../api/hooks';
@@ -67,4 +69,18 @@ export function useSession() {
       client.setQueryData(sessionKey, null);
     },
   };
+}
+
+/** Runs the route guards again when somebody signs in or out, here or in another tab, or gets other permissions. */
+export function useSessionGuards(router: AnyRouter): void {
+  const { status, user, error } = useSession();
+  // While the API cannot be asked, the guards have treated the visitor as a guest.
+  const known = status !== 'loading' || error !== null;
+  const access = known ? [user?.id, ...(user?.permissions ?? [])].join() : undefined;
+  const seen = useRef(access);
+  useEffect(() => {
+    // The first answer is the one the guards have already used.
+    if (seen.current !== undefined && seen.current !== access) void router.invalidate();
+    seen.current = access;
+  }, [router, access]);
 }

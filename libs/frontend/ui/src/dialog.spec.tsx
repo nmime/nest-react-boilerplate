@@ -127,3 +127,24 @@ it('opens from a menu with the keyboard and gives the focus back to the menu but
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus());
 });
+
+it('gives the focus to the page when the row it was opened from is gone', async () => {
+  const user = userEvent.setup();
+  function Row({ onDeleted }: { onDeleted: () => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <Button onClick={() => setOpen(true)}>Delete row</Button>
+        <ConfirmDialog {...texts} open={open} onOpenChange={setOpen} onConfirm={onDeleted} />
+      </>
+    );
+  }
+  function Page() {
+    const [deleted, setDeleted] = useState(false);
+    return <main tabIndex={-1}>{!deleted && <Row onDeleted={() => setDeleted(true)} />}</main>;
+  }
+  render(<Page />);
+  await user.click(screen.getByRole('button', { name: 'Delete row' }));
+  await user.click(await screen.findByRole('button', { name: 'Block' }));
+  await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
+});

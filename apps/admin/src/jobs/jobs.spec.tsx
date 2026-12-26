@@ -1,7 +1,8 @@
+import { page, problem } from '@app/client/testing';
 import { type Job, jobsApi } from '@app/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asRole, Failure, page } from '../testing/api';
+import { asRole } from '../testing/accounts';
 import { renderApp } from '../testing/render-app';
 
 const dead: Job = {
@@ -21,13 +22,13 @@ it('retries a failed job and reports a refusal', async () => {
   const api = asRole('owner')
     .on(jobsApi.stats, stats)
     .on(jobsApi.list, page([dead]))
-    .on(jobsApi.retry, new Failure('job_not_retryable', 409));
+    .on(jobsApi.retry, problem('job_not_retryable', 409));
   const { user } = await renderApp('/jobs?state=dead');
   expect(await screen.findByRole('combobox', { name: 'State' })).toHaveTextContent('Failed');
   expect(api.sent(jobsApi.list)[0]?.query).toEqual({ state: 'dead' });
 
   await user.click(await screen.findByRole('button', { name: 'Retry' }));
-  expect(await screen.findByText(/This job cannot run again/)).toBeVisible();
+  expect(await screen.findByText('job_not_retryable. Detail of job_not_retryable.')).toBeVisible();
 
   const waiting: Job = { ...dead, state: 'pending', attempts: 0 };
   api.on(jobsApi.retry, waiting).on(jobsApi.list, page([waiting]));

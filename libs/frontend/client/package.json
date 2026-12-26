@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./boot-theme": "./src/theme/boot-theme.ts"
+    "./boot": "./src/boot.ts",
+    "./testing": "./src/testing/api.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -15,9 +16,13 @@
   "dependencies": {
     "@app/contracts": "workspace:*",
     "@app/i18n": "workspace:*",
+    "@app/ui": "workspace:*",
+    "@hookform/resolvers": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

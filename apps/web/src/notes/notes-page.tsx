@@ -1,13 +1,11 @@
 import { useApiInfiniteQuery, useErrorMessage, useFormatters, useI18n } from '@app/client';
 import { type Note, notesApi } from '@app/contracts';
-import { Button, type Column, DataTable, EmptyState } from '@app/ui';
+import { Button, type Column, DataTable, EmptyState, SearchField } from '@app/ui';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { Plus, SearchX, StickyNote } from 'lucide-react';
-import { useCallback } from 'react';
 import { Page } from '../shell/page';
 import { LoadError } from '../shell/states';
 import { DeleteNote } from './delete-note';
-import { SearchField } from './search-field';
 
 const route = getRouteApi('/account/notes');
 
@@ -54,19 +52,8 @@ export function NotesPage() {
   const { search } = route.useSearch();
   const navigate = useNavigate();
   const notes = useApiInfiniteQuery(notesApi.list, { query: { search } });
-  const applySearch = useCallback(
-    (value: string) => void navigate({ to: '/notes', search: { search: value || undefined }, replace: true }),
-    [navigate],
-  );
-
-  const newNote = (
-    <Button asChild>
-      <Link to="/notes/new">
-        <Plus aria-hidden />
-        {t('notes.new')}
-      </Link>
-    </Button>
-  );
+  const applySearch = (value: string) =>
+    void navigate({ to: '/notes', search: { search: value || undefined }, replace: true });
   const empty = search ? (
     <EmptyState
       icon={<SearchX aria-hidden />}
@@ -79,16 +66,21 @@ export function NotesPage() {
       }
     />
   ) : (
-    <EmptyState
-      icon={<StickyNote aria-hidden />}
-      title={t('notes.empty')}
-      description={t('notes.emptyHint')}
-      action={newNote}
-    />
+    <EmptyState icon={<StickyNote aria-hidden />} title={t('notes.empty')} description={t('notes.emptyHint')} />
   );
 
   return (
-    <Page title={t('notes.title')} actions={newNote}>
+    <Page
+      title={t('notes.title')}
+      actions={
+        <Button asChild>
+          <Link to="/notes/new">
+            <Plus aria-hidden />
+            {t('notes.new')}
+          </Link>
+        </Button>
+      }
+    >
       <div className="grid gap-3">
         <SearchField label={t('notes.search')} value={search ?? ''} onSearch={applySearch} />
         <DataTable
@@ -97,7 +89,7 @@ export function NotesPage() {
           rows={notes.data ?? []}
           rowKey={({ id }) => id}
           rowLink={({ id }) => <Link to="/notes/$id" params={{ id }} />}
-          loading={notes.isPending}
+          loading={notes.isPending || notes.isPlaceholderData}
           error={
             notes.isLoadingError && <LoadError message={describe(notes.error)} retry={() => void notes.refetch()} />
           }
@@ -113,6 +105,7 @@ export function NotesPage() {
             variant="secondary"
             className="justify-self-center"
             pending={notes.isFetchingNextPage}
+            aria-disabled={notes.isPlaceholderData}
             onClick={() => void notes.fetchNextPage()}
           >
             {t('common.showMore')}

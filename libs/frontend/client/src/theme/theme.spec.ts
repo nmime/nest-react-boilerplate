@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { bootTheme } from './boot-theme';
+import { bootTheme } from '../boot';
 import { useTheme } from './use-theme';
 
 const root = document.documentElement;

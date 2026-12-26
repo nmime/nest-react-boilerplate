@@ -35,13 +35,3 @@ export function ProviderButtons({ returnTo }: { returnTo: string | undefined }) 
     </QueryBoundary>
   );
 }
-
-/** The API sends the browser back with `?error=<problem code>` when a provider sign-in or connection failed. */
-export function useProviderErrorMessage(): (code: string) => string {
-  const { t, translator } = useI18n();
-  return (code) => {
-    const key = `errors.${code}`;
-    const text = translator(key);
-    return text === key ? t('errors.sign_in_failed') : text;
-  };
-}

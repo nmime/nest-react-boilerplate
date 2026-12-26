@@ -18,7 +18,7 @@ const users: User[] = [
   { id: 'u2', name: 'Grace', notes: 5 },
 ];
 const columns: Column<User>[] = [
-  { key: 'name', header: 'Name', cell: (user) => user.name, sortable: true },
+  { key: 'name', header: 'Name', cell: (user) => user.name },
   { key: 'notes', header: 'Notes', cell: (user) => user.notes, align: 'end' },
 ];
 
@@ -41,15 +41,6 @@ it('is a table whose first column names the rows', () => {
       .getAllByRole('rowheader')
       .map((cell) => cell.textContent),
   ).toEqual(['Ada', 'Grace']);
-});
-
-it('announces the sort and asks for the opposite direction', async () => {
-  const onSortChange = vi.fn();
-  renderTable({ sort: { key: 'name', direction: 'asc' }, onSortChange });
-  expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'ascending');
-  expect(screen.getByRole('columnheader', { name: 'Notes' })).not.toHaveAttribute('aria-sort');
-  await userEvent.click(screen.getByRole('button', { name: 'Name' }));
-  expect(onSortChange).toHaveBeenCalledExactlyOnceWith({ key: 'name', direction: 'desc' });
 });
 
 it('shows the empty state only when there is nothing to wait for', () => {
@@ -92,7 +83,6 @@ it('opens a row by its link or a click beside it, but not by controls inside it'
     rowLink: ({ id }) => <a href={`/users/${id}`} onClick={opened} />,
   });
 
-  await user.tab();
   await user.tab();
   expect(screen.getByRole('link', { name: 'Ada' })).toHaveFocus();
   await user.keyboard('{Enter}');

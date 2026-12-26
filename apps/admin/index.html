@@ -4,10 +4,27 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
     <title>Nest React Boilerplate admin</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Visible until React renders. `watchBoot` of @app/client reveals the message when that does not happen. -->
+      <div data-boot class="grid min-h-(--app-height) place-content-center justify-items-center gap-4 p-4 text-center">
+        <span
+          data-boot-wait
+          class="block size-5 animate-spin rounded-full border-2 border-border border-t-primary"
+        ></span>
+        <div data-boot-failed role="alert" hidden>
+          <p lang="en">The app has not loaded. Check the connection and reload the page.</p>
+          <p lang="ru">Приложение не загрузилось. Проверьте соединение и обновите страницу.</p>
+          <button type="button" class="mt-3 min-h-11 rounded-md border border-input bg-card px-4 font-medium">
+            <span lang="en">Reload</span><span lang="ru">Обновить</span>
+          </button>
+        </div>
+        <noscript>This app needs JavaScript. / Приложению нужен JavaScript.</noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

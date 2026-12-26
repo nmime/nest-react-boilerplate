@@ -1,0 +1,19 @@
+{
+  "commands.start": "Open the app",
+  "commands.help": "What this bot can do",
+  "commands.language": "Change the language",
+  "open_app": "Open the app",
+  "start": "Welcome to {product}! Open the app to get started, or send /help to see what else I can do.",
+  "help": "I open {product} and bring you its messages.",
+  "help.link": "To connect this chat to an account you already have, open the settings of the app and choose Telegram.",
+  "link.done": "Done. This Telegram account is now connected to your account.",
+  "link.invalid": "This link was already used or has expired. Request a new one in the settings of the app.",
+  "link.taken": "This Telegram account is already connected to another account.",
+  "language.choose": "Choose a language",
+  "language.changed": "The language is now English",
+  "language.no_account": "Open the app once, then you can choose a language here.",
+  "unknown_message": "I only understand commands. Send /help to see them.",
+  "menu_outdated": "This menu is outdated. Send /help to start again.",
+  "slow_down": "Too many messages. Wait a few seconds and try again.",
+  "failed": "Something went wrong. Try again later."
+}

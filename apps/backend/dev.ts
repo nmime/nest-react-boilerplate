@@ -9,18 +9,21 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 const entries = ['api', 'worker', ...(process.env.TELEGRAM_BOT_TOKEN ? ['bot'] : [])];
 
 let running: ChildProcess[] = [];
+let ending = false;
 
-async function stop(child: ChildProcess) {
+/** Without a signal it only waits: the process was told to stop by somebody else. */
+async function stop(child: ChildProcess, signal?: NodeJS.Signals) {
   if (child.exitCode !== null || child.signalCode !== null) return;
   const exited = once(child, 'exit');
-  child.kill('SIGTERM');
+  if (signal) child.kill(signal);
   const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
   await exited;
   clearTimeout(timer);
 }
 
 async function restart() {
-  await Promise.all(running.map(stop));
+  await Promise.all(running.map((child) => stop(child, 'SIGTERM')));
+  if (ending) return;
   running = entries.map((entry) =>
     spawn(process.execPath, ['--enable-source-maps', '--import', './dist/instrumentation.js', `dist/${entry}.js`], {
       stdio: 'inherit',
@@ -33,15 +36,24 @@ if (!('on' in watcher)) throw new Error('Vite did not start in watch mode');
 
 // Restarts run one after another even when builds finish faster than the processes stop.
 let queue = Promise.resolve();
+let failed = false;
 watcher.on('event', (event) => {
-  if (event.code === 'ERROR') console.error(event.error.message);
-  if (event.code === 'END') queue = queue.then(restart);
+  if (event.code === 'START') failed = false;
+  if (event.code === 'ERROR') {
+    failed = true;
+    console.error(event.error.message);
+  }
+  // After a failed build the last good version keeps running.
+  if (event.code === 'END' && !failed) queue = queue.then(restart);
 });
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
+    ending = true;
     queue = queue.then(async () => {
-      await Promise.all([watcher.close(), ...running.map(stop)]);
+      // Ctrl+C has reached every process of the terminal already, and a second signal would cut them off.
+      const forward = signal === 'SIGINT' ? undefined : signal;
+      await Promise.all([watcher.close(), ...running.map((child) => stop(child, forward))]);
       process.exit(0);
     });
   });

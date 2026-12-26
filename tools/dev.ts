@@ -1,9 +1,12 @@
 // `pnpm dev`: starts the services, prepares the database, then runs the backend, the web app and the admin console.
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 function run(command: string, args: string[]) {
   const { status, error } = spawnSync(command, args, { stdio: 'inherit' });
-  if (error) throw error;
+  if (error) {
+    const hint = 'code' in error && error.code === 'ENOENT' ? `install "${command}" first` : error.message;
+    console.error(`Cannot run "${command}": ${hint}`);
+  }
   if (status !== 0) process.exit(status ?? 1);
 }
 
@@ -19,6 +22,10 @@ console.log(`
   Sign in  admin@example.com or user@example.com, password "password1234"
 `);
 
-// Ctrl+C reaches the children directly; stay alive until they have shut down.
-process.on('SIGINT', () => undefined);
-run('pnpm', ['--parallel', '--filter', '@app/backend', '--filter', '@app/web', '--filter', '@app/admin', 'run', 'dev']);
+const projects = ['@app/backend', '@app/web', '@app/admin'].flatMap((name) => ['--filter', name]);
+const servers = spawn('pnpm', ['--parallel', ...projects, 'run', 'dev'], { stdio: 'inherit' });
+
+// Ctrl+C reaches the servers directly; stay alive until they have shut down.
+let interrupted = false;
+process.on('SIGINT', () => (interrupted = true));
+servers.on('exit', (code) => process.exit(interrupted ? 0 : (code ?? 1)));

@@ -157,6 +157,7 @@ describe('HTTP kit', () => {
     expect(headers['cache-control']).toBe('no-store');
     expect(headers['x-content-type-options']).toBe('nosniff');
     expect(headers['content-security-policy']).toBe("default-src 'none';frame-ancestors 'none'");
+    expect(headers['strict-transport-security']).toMatch(/^max-age=\d+$/);
   });
 
   it('allows only listed origins', async () => {

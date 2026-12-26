@@ -4,11 +4,12 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 import { EmailTransport } from './email-transport';
 import { TelegramApi } from './telegram-api';
-import { type EmailTemplate, renderEmail, renderTelegram, type TelegramTemplate } from './templates';
+import { type EmailTemplate, renderEmail, renderTelegram } from './templates';
 
 /**
- * Renders and sends one message now; for job handlers of the worker. Everybody else uses `NotificationSender`. It
- * throws `PermanentFailure` when no retry can help and `RetryLater` when the provider asks to wait.
+ * Renders and sends one message now; for job handlers of the worker. Everybody else leaves an e-mail with
+ * `NotificationSender`. It throws `PermanentFailure` when no retry can help and `RetryLater` when the provider asks to
+ * wait.
  */
 @Injectable()
 export class MessageDelivery {
@@ -22,10 +23,9 @@ export class MessageDelivery {
     await this.emails.send({ id, to, ...rendered(() => renderEmail(template, data, locale)) });
   }
 
-  async telegram(message: { chatId: string; template: TelegramTemplate; data: unknown; signal: AbortSignal }) {
-    const { chatId, template, data, signal } = message;
-    const content = rendered(() => renderTelegram(template, data));
-    await this.telegramApi.call('sendMessage', { chat_id: chatId, ...content }, signal);
+  /** `chatId` of a person is their Telegram user id: the `subject` of the identity. */
+  async telegram({ chatId, signal, ...text }: { chatId: string; title: string; body: string; signal: AbortSignal }) {
+    await this.telegramApi.call('sendMessage', { chat_id: chatId, ...renderTelegram(text) }, signal);
   }
 }
 

@@ -27,6 +27,11 @@ export class BotAccounts {
     });
   }
 
+  /** The account that the link would connect, to ask before `link`. */
+  preview(linkToken: string) {
+    return this.unitOfWork.run((em) => this.accounts.preview(em, linkToken));
+  }
+
   async link(linkToken: string, telegramUser: User): Promise<void> {
     await this.unitOfWork.run((em) => this.accounts.link(em, { linkToken, telegramUser }));
   }

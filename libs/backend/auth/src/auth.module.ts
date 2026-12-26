@@ -58,7 +58,7 @@ export class AccountsModule {}
     UsersService,
     { provide: PrincipalResolver, useClass: SessionPrincipalResolver },
   ],
-  exports: [PrincipalResolver, UsersService],
+  exports: [AuthCookies, PrincipalResolver, UsersService],
 })
 export class AuthModule {}
 

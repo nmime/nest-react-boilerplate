@@ -1,7 +1,7 @@
 import { AuditLog } from '@app/audit';
 import type { broadcastsApi, InputOf } from '@app/contracts';
 import { conflict, notFound } from '@app/core';
-import { idFromCursor, newId, sql } from '@app/database';
+import { idFromCursor, newId, sql, UnitOfWork } from '@app/database';
 import { JobQueue } from '@app/jobs';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
@@ -16,6 +16,7 @@ type ListQuery = InputOf<typeof broadcastsApi.list>['query'];
 export class BroadcastsService {
   constructor(
     private readonly em: EntityManager,
+    private readonly unitOfWork: UnitOfWork,
     private readonly jobs: JobQueue,
     private readonly audit: AuditLog,
   ) {}
@@ -52,7 +53,7 @@ export class BroadcastsService {
   }
 
   send(id: string, actorId: string): Promise<Broadcast> {
-    return this.em.transactional(async (em) => {
+    return this.unitOfWork.run(async (em) => {
       const broadcast = await this.change(em, id, 'draft', { status: 'sending', startedAt: new Date() });
       await this.jobs.enqueue(em, fanOutJob, { broadcastId: id }, { key: id });
       const { title, channels, audienceLocale } = broadcast;
@@ -64,7 +65,7 @@ export class BroadcastsService {
 
   /** The fan-out and deliveries that are running look at the status before each step. */
   cancel(id: string, actorId: string): Promise<Broadcast> {
-    return this.em.transactional(async (em) => {
+    return this.unitOfWork.run(async (em) => {
       const broadcast = await this.change(em, id, 'sending', { status: 'canceled', finishedAt: new Date() });
       await sql(
         em,

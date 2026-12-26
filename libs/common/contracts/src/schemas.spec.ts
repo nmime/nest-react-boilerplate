@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emailSchema, isoDate, returnToSchema } from './fields';
-import { notesApi } from './notes.api';
+import { z } from 'zod';
+import { displayNameSchema, emailSchema, isoDate, returnToSchema } from './fields';
 import { page, pageQuery } from './pagination';
 import { coversRoles, permissionsOf } from './permissions';
 import { problemSchema } from './problem';
@@ -18,6 +18,11 @@ describe('fields', () => {
   it('normalises e-mail addresses', () => {
     expect(emailSchema.parse('  Ann@Example.COM ')).toBe('ann@example.com');
     expect(emailSchema.safeParse('ann@').success).toBe(false);
+  });
+
+  it('keeps every character of a text except those that cannot be stored', () => {
+    expect(displayNameSchema.parse(' Zoë 👩‍👩‍👧\t\n1 ')).toBe('Zoë 👩‍👩‍👧\t\n1');
+    expect(['a\0b', 'a\ud83db'].filter((text) => displayNameSchema.safeParse(text).success)).toEqual([]);
   });
 
   it.each(['/', '/notes?search=a#top', '/a//b'])('accepts the return path %s', (path) => {
@@ -40,21 +45,12 @@ describe('pagination', () => {
   });
 
   it('strips unknown fields from responses', () => {
-    const wire = page(notesApi.get.schemas.response).parse({
-      items: [
-        {
-          id: '01890a5d-ac96-774b-bcce-b302099a8057',
-          title: 'A',
-          body: '',
-          createdAt: new Date(0),
-          updatedAt: new Date(0),
-          ownerId: 'secret',
-        },
-      ],
+    const thing = z.object({ id: z.string(), createdAt: isoDate });
+    const items = [{ id: '1', createdAt: new Date(0), ownerId: 'secret' }];
+    expect(page(thing).parse({ items, nextCursor: null })).toEqual({
+      items: [{ id: '1', createdAt: '1970-01-01T00:00:00.000Z' }],
       nextCursor: null,
     });
-    expect(wire.items[0]).not.toHaveProperty('ownerId');
-    expect(wire.items[0]?.createdAt).toBe('1970-01-01T00:00:00.000Z');
   });
 });
 

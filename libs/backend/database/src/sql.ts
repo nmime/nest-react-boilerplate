@@ -14,6 +14,9 @@ export async function sql<Row extends object>(
   return em.execute<Row[]>(text, [...params]);
 }
 
+/** For `ilike`: the text itself anywhere in the column. `%`, `_` and `\` lose their special meaning. */
+export const containing = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;
+
 /** For writes that only make sense together with the business change they belong to. */
 export function requireTransaction(em: EntityManager, operation: string): void {
   if (!em.isInTransaction()) throw new Error(`${operation} must be called with the EntityManager of a transaction`);

@@ -68,9 +68,12 @@ export async function getConnections(em: EntityManager, userId: string) {
   }));
 }
 
-/** Changes to one account's ways to sign in, status or roles wait for each other. */
+/**
+ * Changes to one account's ways to sign in, status or roles wait for each other. Lock the account before any row that
+ * belongs to it: with one order everywhere two changes cannot wait for each other forever.
+ */
 export async function lockUser(em: EntityManager, id: string): Promise<User> {
-  const user = await em.findOne(User, id, { lockMode: LockMode.PESSIMISTIC_WRITE });
+  const user = await em.findOne(User, id, { lockMode: LockMode.PESSIMISTIC_WRITE, refresh: true });
   if (!user) throw notFound();
   return user;
 }

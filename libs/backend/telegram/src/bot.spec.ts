@@ -43,33 +43,81 @@ describe('commands', () => {
     expect(telegram.callsOf('sendMessage')[0]?.['reply_markup']).toBeUndefined();
   });
 
-  it('links the account named by a one-time token and goes on in its language', async () => {
-    const known: Record<number, 'en' | 'ru'> = {};
-    const { accounts, processor, message, telegram } = createBotFixture({ known });
-    const link = vi.spyOn(accounts, 'link').mockImplementation(async () => {
-      known[7] = 'ru';
-    });
-    await processor.accept(message('/start link_abc-_1'));
-    expect(link).toHaveBeenCalledWith('abc-_1', person);
-    expect(telegram.callsOf('sendMessage')[0]?.['text']).toBe(ru['link.done']);
-  });
-
-  it.each([
-    [badRequest(undefined, 'token_invalid'), en['link.invalid']],
-    [conflict(undefined, 'identity_in_use'), en['link.taken']],
-    [new Error('no database'), en.failed],
-  ])('explains why linking failed: %s', async (error, text) => {
-    const { accounts, processor, message, telegram } = createBotFixture();
-    accounts.link = () => Promise.reject(error);
-    await processor.accept(message('/start link_old'));
-    expect(telegram.callsOf('sendMessage').map((call) => call['text'])).toEqual([text]);
-  });
-
   it('explains itself after any other text, but stays silent in groups', async () => {
     const { processor, message, telegram } = createBotFixture();
     await processor.accept(message('hello'));
     await processor.accept(message('/start', { type: 'group' }));
     expect(telegram.callsOf('sendMessage').map((call) => call['text'])).toEqual([en.unknown_message]);
+  });
+});
+
+describe('link to an account', () => {
+  const token = 'abc-_1'.padEnd(43, 'x');
+
+  it('is made only after the person has seen the account and confirmed', async () => {
+    const known: Record<number, 'en' | 'ru'> = {};
+    const { accounts, processor, message, press, telegram } = createBotFixture({ known });
+    const preview = vi.spyOn(accounts, 'preview');
+    const link = vi.spyOn(accounts, 'link').mockImplementation(async () => {
+      known[7] = 'ru';
+    });
+    await processor.accept(message(`/start link_${token}`));
+    expect(preview).toHaveBeenCalledWith(token);
+    expect(link).not.toHaveBeenCalled();
+    const [question] = telegram.callsOf('sendMessage');
+    expect(question?.['text']).toContain('\n\nAnn B.\na***@example.com\n\n');
+    expect(question?.['reply_markup']).toEqual({
+      inline_keyboard: [
+        [
+          { text: en['link.confirm'], callback_data: `link:${token}` },
+          { text: en['link.cancel'], callback_data: 'link-cancel' },
+        ],
+      ],
+    });
+
+    await processor.accept(press(`link:${token}`));
+    expect(link).toHaveBeenCalledExactlyOnceWith(token, person);
+    expect(telegram.callsOf('editMessageText')).toMatchObject([
+      { text: ru['link.done'], reply_markup: appButton(ru.open_app) },
+    ]);
+  });
+
+  it('is not made when the person cancels', async () => {
+    const { accounts, processor, press, telegram } = createBotFixture();
+    const link = vi.spyOn(accounts, 'link');
+    await processor.accept(press('link-cancel'));
+    expect(link).not.toHaveBeenCalled();
+    expect(telegram.callsOf('editMessageText')).toEqual([
+      expect.objectContaining({ text: en['link.canceled'], reply_markup: undefined }),
+    ]);
+  });
+
+  it('is refused before the question when the token is not valid', async () => {
+    const { accounts, processor, message, telegram } = createBotFixture();
+    accounts.preview = () => Promise.reject(badRequest(undefined, 'token_invalid'));
+    await processor.accept(message('/start link_old'));
+    expect(telegram.callsOf('sendMessage').map((call) => call['text'])).toEqual([en['link.invalid']]);
+  });
+
+  it.each([
+    [badRequest(undefined, 'token_invalid'), en['link.invalid']],
+    [conflict(undefined, 'identity_in_use'), en['link.taken']],
+  ])('is checked again on confirmation: %s', async (error, text) => {
+    const { accounts, processor, press, telegram } = createBotFixture();
+    accounts.link = () => Promise.reject(error);
+    await processor.accept(press(`link:${token}`));
+    expect(telegram.callsOf('editMessageText').map((call) => call['text'])).toEqual([text]);
+  });
+
+  it('keeps its buttons after an unexpected failure', async () => {
+    const { accounts, processor, message, press, telegram } = createBotFixture();
+    accounts.preview = () => Promise.reject(new Error('no database'));
+    accounts.link = () => Promise.reject(new Error('no database'));
+    await processor.accept(message(`/start link_${token}`));
+    expect(telegram.callsOf('sendMessage').map((call) => call['text'])).toEqual([en.failed]);
+    await processor.accept(press(`link:${token}`));
+    expect(telegram.callsOf('answerCallbackQuery').map((call) => call['text'])).toEqual([en.failed]);
+    expect(telegram.callsOf('editMessageText')).toEqual([]);
   });
 });
 
@@ -113,7 +161,7 @@ describe('/language', () => {
 });
 
 describe('buttons', () => {
-  it.each(['old:thing', 'language:xx', ''])('calls the menu outdated for "%s"', async (data) => {
+  it.each(['old:thing', 'language:xx', 'link:', ''])('calls the menu outdated for "%s"', async (data) => {
     const { processor, press, telegram } = createBotFixture({ known: { 7: 'en' } });
     await processor.accept(press(data));
     expect(telegram.callsOf('answerCallbackQuery').map((call) => call['text'])).toEqual([en.menu_outdated]);

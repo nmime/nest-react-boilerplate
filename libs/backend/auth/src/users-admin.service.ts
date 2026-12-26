@@ -1,7 +1,7 @@
 import { type AuditEntry, AuditLog } from '@app/audit';
 import { coversRoles, idSchema, type InputOf, type Role, type usersApi } from '@app/contracts';
 import { conflict, forbidden, type Principal } from '@app/core';
-import { idFromCursor, pageById, sql, UnitOfWork } from '@app/database';
+import { containing, idFromCursor, pageById, sql, UnitOfWork } from '@app/database';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { findAccounts, getAccount, getConnections, lockUser } from './accounts';
@@ -33,7 +33,7 @@ export class UsersAdminService {
     if (status) conditions.push(['u.status = ?', status]);
     if (role) conditions.push(['u.roles @> array[?]::text[]', [role]]);
     if (search) {
-      const pattern = `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+      const pattern = containing(search);
       if (idSchema.safeParse(search).success) conditions.push(['u.id = ?', search]);
       else conditions.push(['(u.email ilike ? or u.display_name ilike ?)', pattern, pattern]);
     }

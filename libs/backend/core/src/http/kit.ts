@@ -61,6 +61,8 @@ export async function installHttpKit(
   // Awaited, so that these hooks come before the next ones and a refused request has the same headers.
   await app.register(fastifyHelmet, {
     contentSecurityPolicy: { useDefaults: false, directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } },
+    // This host cannot promise https for its subdomains, and nginx does not either.
+    strictTransportSecurity: { includeSubDomains: false },
   });
   await app.register(fastifyCookie);
   fastify.addHook('onRequest', rateLimitHook(rateLimit));

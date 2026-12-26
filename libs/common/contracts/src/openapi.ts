@@ -61,6 +61,7 @@ function operation({ method, path, access, summary, status, schemas }: Endpoint)
 export function buildOpenApi(
   endpoints: readonly Endpoint[],
   info: { title: string; version: string },
+  /** Over plain http, that is in development, it is just `session`. */
   sessionCookie = '__Host-session',
 ): OpenApiDocument {
   const paths: OpenApiDocument['paths'] = {};

@@ -16,13 +16,9 @@ export const emailTemplates = {
   'account-exists': link,
   broadcast: announcement,
 };
-export const telegramTemplates = { broadcast: announcement };
 
-type DataOf<Templates extends Record<string, z.ZodType>> = { [Name in keyof Templates]: z.output<Templates[Name]> };
-export type EmailTemplates = DataOf<typeof emailTemplates>;
+export type EmailTemplates = { [Name in keyof typeof emailTemplates]: z.output<(typeof emailTemplates)[Name]> };
 export type EmailTemplate = keyof EmailTemplates;
-export type TelegramTemplates = DataOf<typeof telegramTemplates>;
-export type TelegramTemplate = keyof TelegramTemplates;
 
 type Key = keyof typeof en;
 const russian: Record<Key, string> = ru;
@@ -49,8 +45,7 @@ export function renderEmail(template: EmailTemplate, data: unknown, locale: Loca
 }
 
 /** The body of a `sendMessage` call without the chat. */
-export function renderTelegram(_template: TelegramTemplate, data: unknown) {
-  const { title, body } = announcement.parse(data);
+export function renderTelegram({ title, body }: z.output<typeof announcement>) {
   return { text: `<b>${escapeHtml(title)}</b>\n\n${escapeHtml(body)}`, parse_mode: 'HTML' };
 }
 

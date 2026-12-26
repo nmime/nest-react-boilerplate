@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { addressFor, type AuthApp, createAuthApp } from './testing/auth-app';
+import { AuthThrottles } from './throttles';
 
 describe('accounts with a password', () => {
   let auth: AuthApp;
@@ -31,8 +32,15 @@ describe('accounts with a password', () => {
       400,
       'token_invalid',
     ]);
-    expect(await browser.outcome('POST', '/auth/email/verify', { token })).toEqual([204]);
-    expect(await browser.outcome('POST', '/auth/email/verify', { token })).toEqual([400, 'token_invalid']);
+    const { password } = registration;
+    expect(await browser.outcome('POST', '/auth/email/verify', { token, password: 'wrong password' })).toEqual([
+      401,
+      'invalid_credentials',
+    ]);
+    const confirmed = await browser.send('POST', '/auth/email/verify', { token, password });
+    expect(confirmed.json()).toMatchObject({ email, emailVerified: true });
+    expect(await browser.isSignedIn()).toBe(true);
+    expect(await browser.outcome('POST', '/auth/email/verify', { token, password })).toEqual([400, 'token_invalid']);
 
     expect(await browser.signIn(email, registration.password)).toEqual([200]);
     expect((await browser.send('GET', '/me')).json()).toMatchObject({
@@ -93,6 +101,28 @@ describe('accounts with a password', () => {
     expect(await browser.signIn(nobody)).toEqual([401, 'invalid_credentials']);
   });
 
+  it('gives nothing to somebody who registered the address of another person', async () => {
+    const stranger = auth.browser();
+    await stranger.send('POST', '/auth/register', registration);
+    const owner = auth.browser();
+    const token = await auth.mailToken(email, 'verify-email');
+    expect(await owner.outcome('POST', '/auth/email/verify', { token, password: 'my own password' })).toEqual([
+      401,
+      'invalid_credentials',
+    ]);
+    expect(await stranger.signIn(email, registration.password)).toEqual([403, 'email_not_verified']);
+
+    await owner.send('POST', '/auth/password/forgot', { email });
+    const body = { token: await auth.mailToken(email, 'reset-password'), password: 'my own password' };
+    expect(await owner.outcome('POST', '/auth/password/reset', body)).toEqual([204]);
+    expect(await stranger.signIn(email, registration.password)).toEqual([401, 'invalid_credentials']);
+    expect(await stranger.outcome('POST', '/auth/email/verify', { token, password: registration.password })).toEqual([
+      400,
+      'token_invalid',
+    ]);
+    expect(await owner.signIn(email, 'my own password')).toEqual([200]);
+  });
+
   it('one address registered twice at the same moment is one account', async () => {
     const answers = await Promise.all(
       [1, 2, 3].map(() => auth.browser().outcome('POST', '/auth/register', registration)),
@@ -124,10 +154,9 @@ describe('accounts with a password', () => {
     // The link proved the address, and the e-mail about the registration is void.
     expect(await browser.signIn(email, 'reset password')).toEqual([200]);
     const verification = await auth.mailToken(email, 'verify-email');
-    expect(await browser.outcome('POST', '/auth/email/verify', { token: verification })).toEqual([
-      400,
-      'token_invalid',
-    ]);
+    expect(
+      await browser.outcome('POST', '/auth/email/verify', { token: verification, password: 'reset password' }),
+    ).toEqual([400, 'token_invalid']);
 
     await forgot();
     await reset(await auth.mailToken(email, 'reset-password'));
@@ -156,6 +185,12 @@ describe('accounts with a password', () => {
     expect(await guess()).toEqual([429, 'rate_limited']);
     expect(await guesser.signIn(bob.email)).toEqual([429, 'rate_limited']);
     expect(await auth.browser().signIn(bob.email)).toEqual([200]);
+
+    // The same account from many clients at once.
+    const throttles = auth.app.get(AuthThrottles);
+    const carol = await auth.addUser('carol');
+    for (let count = 0; count < 100; count += 1) await throttles.login(carol.email, `10.9.8.${count}`);
+    expect(await auth.browser().signIn(carol.email)).toEqual([429, 'rate_limited']);
 
     const target = addressFor('nobody');
     const forgot = () => auth.browser().outcome('POST', '/auth/password/forgot', { email: target });

@@ -1,9 +1,9 @@
 import { sql } from '@app/database';
-import { type JobContext, JobHandler } from '@app/jobs';
+import { JobHandler } from '@app/jobs';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import type { z } from 'zod';
-import { sendEmailJob, sendTelegramJob } from './jobs';
+import { sendEmailJob } from './jobs';
 import { MessageDelivery } from './message-delivery';
 
 type EmailPayload = z.output<typeof sendEmailJob.schema>;
@@ -39,19 +39,5 @@ export class SendEmailHandler extends JobHandler<typeof sendEmailJob> {
       `update jobs set payload = payload #- '{data,url}' where name = ? and key = ? and finished_at is null`,
       [sendEmailJob.name, id],
     );
-  }
-}
-
-/** A repeated run sends the message again; Telegram has no key to prevent it. */
-@Injectable()
-export class SendTelegramHandler extends JobHandler<typeof sendTelegramJob> {
-  readonly job = sendTelegramJob;
-
-  constructor(private readonly delivery: MessageDelivery) {
-    super();
-  }
-
-  async handle(payload: z.output<typeof sendTelegramJob.schema>, { signal }: JobContext): Promise<void> {
-    await this.delivery.telegram({ ...payload, signal });
   }
 }

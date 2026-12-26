@@ -1,7 +1,7 @@
 import { randomInt } from 'node:crypto';
 import { sign } from '@tma.js/init-data-node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { type AuthApp, createAuthApp } from './testing/auth-app';
+import { addressFor, type AuthApp, createAuthApp } from './testing/auth-app';
 import { createFakeProvider } from './testing/fake-provider';
 import { TelegramAccounts } from './telegram.service';
 
@@ -109,9 +109,15 @@ describe('ways to sign in', () => {
       const token = await createLink(browser);
       await expect(link(older)).rejects.toEqual(invalid);
 
+      const preview = () => auth.app.get(TelegramAccounts).preview(auth.database.em(), token);
+      expect(await preview()).toEqual({ displayName: 'ann', email: 'a***@example.com' });
+      await expect(auth.app.get(TelegramAccounts).preview(auth.database.em(), older)).rejects.toEqual(invalid);
+      expect(await rows(count.identities)).toBe(0);
+
       const user = person();
       expect(await link(token, user)).toEqual({ userId: ann.id, displayName: 'ann', locale: 'en' });
       await expect(link(token, user)).rejects.toEqual(invalid);
+      await expect(preview()).rejects.toEqual(invalid);
       expect((await browser.send('GET', '/me/connections')).json().items).toEqual([
         { provider: 'telegram', label: '@ann', createdAt: expect.any(String) },
       ]);
@@ -148,18 +154,43 @@ describe('ways to sign in', () => {
       expect((await later.send('GET', '/me')).json().id).toBe(me.id);
     });
 
-    it('joins an existing account only when both sides confirmed the address', async () => {
+    it('joins an account with a confirmed address when the provider confirmed it too', async () => {
       const ann = await auth.addUser('ann', ['user'], verified.email);
       const refused = '/sign-in?error=email_not_verified&returnTo=%2Fsettings';
       const browser = auth.browser();
       expect(await withGoogle(browser, { ...verified, email_verified: false })).toBe(refused);
-      await auth.query('update users set email_verified_at = null');
-      expect(await withGoogle(browser, verified)).toBe(refused);
       expect([await browser.isSignedIn(), await rows(count.identities)]).toEqual([false, 0]);
 
-      await auth.query('update users set email_verified_at = now()');
-      expect(await withGoogle(browser, verified)).toBe('/settings');
-      expect((await browser.send('GET', '/me')).json().id).toBe(ann.id);
+      const phone = auth.browser();
+      expect(await Promise.all([withGoogle(browser, verified), withGoogle(phone, verified)])).toEqual([
+        '/settings',
+        '/settings',
+      ]);
+      expect((await browser.send('GET', '/me')).json()).toMatchObject({ id: ann.id, hasPassword: true });
+      expect((await phone.send('GET', '/me')).json().id).toBe(ann.id);
+    });
+
+    it('takes an account whose address nobody confirmed away from whoever registered it', async () => {
+      const email = addressFor('ann');
+      const claims = { ...verified, email };
+      const stranger = auth.browser();
+      const password = 'password of a stranger';
+      await stranger.send('POST', '/auth/register', { email, password, displayName: 'Ann' });
+      await stranger.send('POST', '/auth/password/forgot', { email });
+      const token = await auth.mailToken(email, 'verify-email');
+
+      const browser = auth.browser();
+      expect(await withGoogle(browser, { ...claims, email_verified: false })).toContain('error=email_not_verified');
+      expect(await withGoogle(browser, claims)).toBe('/settings');
+      expect((await browser.send('GET', '/me')).json()).toMatchObject({
+        email,
+        emailVerified: true,
+        hasPassword: false,
+      });
+      expect(await auth.query('select credential_revision as revision from users')).toEqual([{ revision: 1 }]);
+      expect(await rows('select id from one_time_tokens')).toBe(0);
+      expect(await stranger.signIn(email, password)).toEqual([401, 'invalid_credentials']);
+      expect(await stranger.outcome('POST', '/auth/email/verify', { token, password })).toEqual([400, 'token_invalid']);
     });
 
     it('keeps an unconfirmed address of the provider out of the new account', async () => {

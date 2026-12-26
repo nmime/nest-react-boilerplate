@@ -42,6 +42,32 @@ a newer link of the same kind is made.
 - **WHEN** a used, expired or replaced link is opened
 - **THEN** the answer is 400 with the code `token_invalid` and nothing changes
 
+### Requirement: Confirming an address needs the password
+
+The system SHALL confirm an address only with the token from the e-mail **and** the password of the account, and SHALL then
+sign the person in. A password reset SHALL confirm the address too, and SHALL replace the password and end every session and
+every other link of the account.
+
+#### Scenario: Somebody else registered the address
+
+- **WHEN** the owner of an address opens the link of an account that a stranger registered, and enters another password
+- **THEN** the answer is 401 with the code `invalid_credentials`, the address stays unconfirmed and the link stays usable
+
+#### Scenario: The right password
+
+- **WHEN** the token and the password of the account are sent
+- **THEN** the address is confirmed, the token is used up and a session starts
+
+### Requirement: Guesses are limited
+
+The system SHALL limit password sign-ins, and confirmations of an address, per client, per client and address, and per
+address from all clients together. A successful sign-in SHALL NOT reset the limit per address.
+
+#### Scenario: Guessing from many clients
+
+- **WHEN** more than 100 sign-ins for one address are tried within an hour, from any number of clients
+- **THEN** the answer is 429 with the code `rate_limited`
+
 ### Requirement: Session tokens are secret and end with inactivity
 
 The system SHALL store only a hash of a session token, SHALL send the token only in an `HttpOnly` cookie, and SHALL end a
@@ -63,18 +89,34 @@ A password reset SHALL end every session of the account. A password change SHALL
 
 ### Requirement: Providers do not take over accounts
 
-The system SHALL join a provider identity with an existing account of the same address only when the provider and the
-account have both confirmed that address. The last way to sign in to an account SHALL NOT be removable.
+The system SHALL join a provider identity with an existing account of the same address only when the provider has confirmed that
+address. When the account itself never confirmed it, the system SHALL first delete the password, the sessions and the
+one-time links of the account. The last way to sign in to an account SHALL NOT be removable.
 
 #### Scenario: The account never confirmed its address
 
-- **WHEN** somebody signs in with a provider whose address belongs to an account that never confirmed it
+- **WHEN** somebody signs in with a provider that confirmed an address which belongs to an account that never did
+- **THEN** the person gets the account, and the password it was registered with no longer works
+
+#### Scenario: The provider did not confirm the address
+
+- **WHEN** somebody signs in with a provider that reports the address of an existing account as not confirmed
 - **THEN** the sign-in is refused with the code `email_not_verified`
 
 #### Scenario: Removing the only provider
 
 - **WHEN** an account without a password removes its only provider
 - **THEN** the answer is 409 with the code `last_sign_in_method`
+
+### Requirement: Telegram is linked only after a confirmation
+
+The bot SHALL show the name and the masked address of the account before it links the Telegram account of the person, and SHALL
+link it only when the person confirms.
+
+#### Scenario: A link from somebody else
+
+- **WHEN** a person opens a link that belongs to the account of somebody else and cancels
+- **THEN** nothing is linked
 
 ### Requirement: Mini App launch data works once
 

@@ -44,7 +44,11 @@ const commands: Record<string, (args: string[]) => Promise<void>> = {
     if (!name || rest.length > 0) throw new UsageError('Give one name, for example: migration:new AddNoteColor');
     developmentOnly('migration:new');
     const file = await createMigration(name, { entities, directory: `../../${migrationsFolder}` });
-    console.log(file ? `Wrote ${migrationsFolder}/${file}; review it, then migrate` : 'The entities did not change');
+    console.log(
+      file
+        ? `Wrote ${migrationsFolder}/${file}; review it, run "pnpm format", then migrate`
+        : 'The entities did not change',
+    );
   },
 
   async seed(args) {

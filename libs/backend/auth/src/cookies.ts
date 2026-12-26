@@ -30,13 +30,16 @@ export type ProviderFlow = Omit<z.output<typeof flowSchema>, 'expiresAt'>;
 @Injectable()
 export class AuthCookies {
   private readonly secure: boolean;
+  /** The name of the session cookie where this process is served. */
+  readonly sessionName: string;
 
   constructor(@Inject(authConfig.token) private readonly config: AuthConfig) {
     this.secure = config.PUBLIC_URL.startsWith('https:');
+    this.sessionName = this.name('session');
   }
 
   sessionToken(request: FastifyRequest): string | undefined {
-    return request.cookies[this.name('session')] || undefined;
+    return request.cookies[this.sessionName] || undefined;
   }
 
   clientOf(request: FastifyRequest): Client {

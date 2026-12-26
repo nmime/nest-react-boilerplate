@@ -60,8 +60,14 @@ export class AuthController {
   }
 
   @Route(authApi.verifyEmail)
-  async verifyEmail(@Input() { body }: InputOf<typeof authApi.verifyEmail>) {
-    await this.registration.verify(body.token);
+  async verifyEmail(
+    @Input() { body }: InputOf<typeof authApi.verifyEmail>,
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const { token, userId } = await this.registration.confirm(body, this.cookies.clientOf(request));
+    this.cookies.setSession(reply, token);
+    return getMe(this.em, userId);
   }
 
   @Route(authApi.resendVerification)

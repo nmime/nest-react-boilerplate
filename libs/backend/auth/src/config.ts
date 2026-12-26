@@ -1,5 +1,5 @@
 import type { IdentityProvider } from '@app/contracts';
-import { ConfigError, type ConfigOf, defineConfig, secret } from '@app/core';
+import { ConfigError, type ConfigOf, defineConfig, secret, telegramBotToken } from '@app/core';
 import { z } from 'zod';
 
 const optional = () => z.string().trim().min(1).optional();
@@ -24,11 +24,7 @@ export type AuthConfig = ConfigOf<typeof authConfig>;
 
 /** Mini App sign-in and links to the bot; the same token the bot runs with. */
 export const telegramAuthConfig = defineConfig('auth-telegram', () => ({
-  TELEGRAM_BOT_TOKEN: z
-    .string()
-    .trim()
-    .regex(/^\d+:[\w-]+$/, 'must be a bot token')
-    .optional(),
+  TELEGRAM_BOT_TOKEN: telegramBotToken().optional(),
 }));
 export type TelegramAuthConfig = ConfigOf<typeof telegramAuthConfig>;
 

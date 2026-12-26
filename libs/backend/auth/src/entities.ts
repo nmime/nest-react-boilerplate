@@ -81,8 +81,6 @@ export const OneTimeToken = defineEntity({
     userId: ownerId(),
     purpose: p.text().$type<TokenPurpose>(),
     tokenHash: p.text().unique(),
-    /** Free for purposes that must carry data, such as a new address. */
-    payload: p.json().$type<Record<string, unknown>>().nullable(),
     createdAt: p.datetime().defaultRaw('now()'),
     expiresAt: p.datetime().index(),
     consumedAt: p.datetime().nullable(),

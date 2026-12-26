@@ -1,3 +1,4 @@
+import { AuthCookies } from '@app/auth';
 import { productName } from '@app/contracts';
 import { Internal, isHardened, notFound } from '@app/core';
 import { Controller, Get, Header } from '@nestjs/common';
@@ -27,10 +28,12 @@ const page = `<!doctype html>
 @Internal()
 @Controller('api')
 export class ReferenceController {
+  constructor(private readonly cookies: AuthCookies) {}
+
   @Get('openapi.json')
   document() {
     if (isHardened()) throw notFound();
-    return openApiDocument();
+    return openApiDocument(this.cookies.sessionName);
   }
 
   /** Sign in with `POST /api/auth/login` on the page and every other request uses that session. */

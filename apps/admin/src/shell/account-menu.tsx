@@ -1,4 +1,4 @@
-import { type ThemePreference, useI18n, useSession, useTheme } from '@app/client';
+import { type ThemePreference, useConfirmLoss, useI18n, useSession, useTheme } from '@app/client';
 import type { Me } from '@app/contracts';
 import { isLocale, localeNames, locales } from '@app/i18n';
 import {
@@ -21,6 +21,7 @@ export function AccountMenu({ user }: { user: Me }) {
   const { t, locale, setLocale } = useI18n();
   const { preference, setPreference } = useTheme();
   const { signOut } = useSession();
+  const confirmLoss = useConfirmLoss();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -60,7 +61,7 @@ export function AccountMenu({ user }: { user: Me }) {
           ))}
         </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void signOut()}>
+        <DropdownMenuItem onSelect={() => confirmLoss(() => void signOut())}>
           <LogOut aria-hidden />
           {t('account.signOut')}
         </DropdownMenuItem>

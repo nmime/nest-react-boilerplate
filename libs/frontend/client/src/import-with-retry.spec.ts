@@ -36,9 +36,12 @@ it('reloads for a missing chunk, once per five minutes', async () => {
   expect(reload).toHaveBeenCalledTimes(2);
 });
 
-it('does not replace the page while offline', async () => {
-  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-  const result = expect(importWithRetry(gone)).rejects.toThrow('Failed to fetch');
+it.each([
+  ['for a page of the router, which may only be preloading', { reload: false }, true, 'Failed to fetch'],
+  ['while offline', {}, false, 'network'],
+])('does not reload %s', async (_name, options, online, message) => {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
+  const result = expect(importWithRetry(gone, options)).rejects.toThrow(message);
   await vi.advanceTimersByTimeAsync(1000);
   await result;
   expect(reload).not.toHaveBeenCalled();

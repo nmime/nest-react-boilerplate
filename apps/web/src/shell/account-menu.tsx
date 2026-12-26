@@ -1,4 +1,4 @@
-import { useI18n, useSession } from '@app/client';
+import { useConfirmLoss, useI18n, useSession } from '@app/client';
 import {
   Avatar,
   Button,
@@ -19,6 +19,7 @@ export function AccountMenu() {
   const { t } = useI18n();
   const { displayName, email } = useCurrentUser();
   const { signOut, signingOut } = useSession();
+  const confirmLoss = useConfirmLoss();
   const language = useChangeLocale();
   const telegram = useTelegram();
 
@@ -57,7 +58,7 @@ export function AccountMenu() {
         {!telegram && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void signOut()}>
+            <DropdownMenuItem onSelect={() => confirmLoss(() => void signOut())}>
               <LogOut aria-hidden />
               {t('account.signOut')}
             </DropdownMenuItem>

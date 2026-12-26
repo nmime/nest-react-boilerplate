@@ -1,6 +1,6 @@
-import { bootTheme } from '@app/client/boot-theme';
-import { beforeEach, expect, it, vi } from 'vitest';
-import { bootTelegramTheme, watchBoot } from './boot';
+import { bootTheme } from '@app/client/boot';
+import { beforeEach, expect, it } from 'vitest';
+import { bootTelegramTheme } from './boot-theme';
 
 const root = document.documentElement;
 const dark = '#17212b';
@@ -28,20 +28,4 @@ it('follows the theme of Telegram until somebody picks one', () => {
   window.dispatchEvent(new CustomEvent('themepreference', { detail: 'dark' }));
   window.dispatchEvent(new CustomEvent('telegramtheme', { detail: '#ffffff' }));
   expect(root.dataset['theme']).toBe('dark');
-});
-
-it('replaces the spinner with a message in one language when the app does not start', () => {
-  vi.useFakeTimers();
-  localStorage.setItem('locale', 'ru');
-  document.body.innerHTML = `<div data-boot><i data-boot-wait></i><div data-boot-failed hidden>
-    <p lang="en">Not loaded</p><p lang="ru">Не загрузилось</p><button></button></div></div>`;
-  watchBoot();
-  const message = document.querySelector('[data-boot-failed]');
-  expect(message).not.toBeVisible();
-  document.head.append(document.createElement('script'));
-  document.querySelector('script')?.dispatchEvent(new Event('error'));
-  expect(document.querySelector('[data-boot-wait]')).not.toBeVisible();
-  expect(document.querySelector('[lang=ru]')).toBeVisible();
-  expect(document.querySelector('[lang=en]')).not.toBeVisible();
-  vi.useRealTimers();
 });

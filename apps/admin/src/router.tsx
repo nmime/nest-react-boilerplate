@@ -34,7 +34,7 @@ interface PageOptions<Module> {
 
 function page<Module extends Record<string, unknown>>({ load, component, permission, nav }: PageOptions<Module>) {
   return {
-    component: lazyRouteComponent(() => importWithRetry(load), component),
+    component: lazyRouteComponent(() => importWithRetry(load, { reload: false }), component),
     beforeLoad: ({ context }: { context: { me: Me } }) => {
       if (permission && !context.me.permissions.includes(permission)) throw new ForbiddenError();
     },
@@ -44,7 +44,8 @@ function page<Module extends Record<string, unknown>>({ load, component, permiss
 
 const rootRoute = createRootRouteWithContext<{ client: AppQueryClient }>()({ component: Outlet });
 
-const signInSearch = searchOf(z.object({ returnTo: returnToSchema }));
+// `error` is the problem code of a failed provider sign-in.
+const signInSearch = searchOf(z.object({ returnTo: returnToSchema, error: z.string().max(64) }));
 
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -53,7 +54,10 @@ const signInRoute = createRoute({
   beforeLoad: async ({ context, search }) => {
     if (await ensureSession(context.client)) throw redirect({ href: search.returnTo ?? '/', replace: true });
   },
-  component: lazyRouteComponent(() => importWithRetry(() => import('./sign-in/sign-in-page')), 'SignInPage'),
+  component: lazyRouteComponent(
+    () => importWithRetry(() => import('./sign-in/sign-in-page'), { reload: false }),
+    'SignInPage',
+  ),
 });
 
 const consoleRoute = createRoute({

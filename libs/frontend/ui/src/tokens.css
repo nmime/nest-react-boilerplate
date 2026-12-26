@@ -79,8 +79,17 @@
   --safe-left: max(env(safe-area-inset-left, 0px), var(--tg-viewport-safe-area-inset-left, 0px));
   --safe-right: max(env(safe-area-inset-right, 0px), var(--tg-viewport-safe-area-inset-right, 0px));
 
+  /* Toasts sit above the bottom bar, which the AppShell shows below 1024 px. */
+  --toast-bottom: calc(var(--safe-bottom) + 4.5rem);
+
   /* Height of the visible page. */
   --app-height: var(--tg-viewport-stable-height, 100vh);
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --toast-bottom: 1.5rem;
+  }
 }
 
 @supports (height: 100dvh) {

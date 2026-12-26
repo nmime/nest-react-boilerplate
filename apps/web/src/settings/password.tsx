@@ -1,14 +1,13 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { meApi } from '@app/contracts';
 import { Button, Card, CardContent, CardFooter, CardHeader, Field, Input, toast } from '@app/ui';
-import { FormError, useZodForm } from '../shared/forms';
 import { useCurrentUser } from '../shell/current-user';
 
 export function PasswordSettings() {
   const { t } = useI18n();
   const { email, hasPassword } = useCurrentUser();
   const { register, handleSubmit, reset, formState } = useZodForm(meApi.changePassword.schemas.body, {
-    defaultValues: { newPassword: '' },
+    newPassword: '',
   });
   const change = useApiMutation(meApi.changePassword, {
     invalidates: [meApi.get, meApi.sessions],

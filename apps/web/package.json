@@ -15,7 +15,6 @@
     "@app/contracts": "workspace:*",
     "@app/i18n": "workspace:*",
     "@app/ui": "workspace:*",
-    "@hookform/resolvers": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@tma.js/sdk": "catalog:",

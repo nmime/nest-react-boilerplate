@@ -13,12 +13,18 @@ export function NewBroadcastPage() {
     silentError: true,
     onSuccess: ({ id }) => {
       toast.success(t('broadcast.saved'));
-      return navigate({ to: '/broadcasts/$id', params: { id }, replace: true });
+      // The form still counts as changed here.
+      return navigate({ to: '/broadcasts/$id', params: { id }, replace: true, ignoreBlocker: true });
     },
   });
   return (
     <Page title={t('broadcasts.new')} back={<BackLink to="/broadcasts">{t('broadcast.back')}</BackLink>}>
-      <BroadcastForm content={emptyContent} onSave={(body) => create.mutateAsync({ body })} />
+      <BroadcastForm
+        content={emptyContent}
+        onSave={(body) => create.mutateAsync({ body })}
+        pending={create.isPending}
+        error={create.error}
+      />
     </Page>
   );
 }

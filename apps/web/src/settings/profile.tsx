@@ -1,9 +1,8 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, submitTo, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { meApi } from '@app/contracts';
 import { localeNames, locales } from '@app/i18n';
 import { Button, Card, CardContent, CardFooter, Field, Input, Select, toast } from '@app/ui';
 import { Controller } from 'react-hook-form';
-import { FormError, useZodForm } from '../shared/forms';
 import { useCurrentUser } from '../shell/current-user';
 
 const languages = locales.map((value) => ({ value, label: localeNames[value] }));
@@ -16,12 +15,11 @@ export function ProfileSettings() {
     silentError: true,
     onSuccess: () => void toast.success(t('settings.saved')),
   });
-  const { control, register, handleSubmit, formState } = useZodForm(meApi.update.schemas.body, {
-    // `values` follow the account, for example when the language was changed in the menu.
-    values: { displayName, locale },
-  });
+  // Follows the account, for example when the language was changed in the menu.
+  const form = useZodForm(meApi.update.schemas.body, { displayName, locale });
+  const { control, register, formState } = form;
   return (
-    <form noValidate onSubmit={handleSubmit((body) => save.mutate({ body }))}>
+    <form noValidate onSubmit={submitTo(form, (body) => save.mutateAsync({ body }))}>
       <Card>
         <CardContent className="grid gap-4 sm:max-w-md">
           <FormError error={save.error} />

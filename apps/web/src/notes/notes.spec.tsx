@@ -1,8 +1,11 @@
+import { page, person, problem, stubApi } from '@app/client/testing';
 import { meApi, type Note, notesApi } from '@app/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { ada, note, problem, stubApi } from '../testing/api-stub';
+import { note } from '../testing/fixtures';
 import { renderApp } from '../testing/render-app';
+
+const ada = person();
 
 /** An API with a few notes, two to a page. */
 function apiWithNotes(...initial: Note[]) {
@@ -12,8 +15,7 @@ function apiWithNotes(...initial: Note[]) {
     .on(notesApi.list, ({ query }) => {
       const from = Number(query['cursor'] ?? 0);
       const found = notes.filter(({ title }) => title.includes(query['search'] ?? ''));
-      const more = from + 2 < found.length;
-      return { items: found.slice(from, from + 2), nextCursor: more ? String(from + 2) : null };
+      return page(found.slice(from, from + 2), from + 2 < found.length ? String(from + 2) : null);
     })
     .on(notesApi.get, ({ params }) => notes.find(({ id }) => id === params['id']) ?? problem('not_found', 404))
     .on(notesApi.create, ({ body }) => {
@@ -66,8 +68,8 @@ it('keeps the search in the URL', async () => {
 it('offers to try again when the list does not load', async () => {
   const api = apiWithNotes(note(1)).on(notesApi.list, () => problem('internal', 500));
   const { user } = await renderApp('/notes');
-  expect(await screen.findByText('The server had a problem. Try again later.')).toBeVisible();
-  api.on(notesApi.list, () => ({ items: [note(1)], nextCursor: null }));
+  expect(await screen.findByText('internal. Detail of internal.')).toBeVisible();
+  api.on(notesApi.list, page([note(1)]));
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByRole('link', { name: 'Note 1' })).toBeVisible();
 });
@@ -76,7 +78,7 @@ it('creates a note, then edits it', async () => {
   const api = apiWithNotes();
   const { user, address, history } = await renderApp('/notes');
   await screen.findByText('No notes yet');
-  await user.click(screen.getAllByRole('link', { name: 'New note' })[0] as HTMLElement);
+  await user.click(screen.getByRole('link', { name: 'New note' }));
   await user.click(await screen.findByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Fill in this field')).toBeVisible();
 
@@ -103,7 +105,7 @@ it('keeps what was typed when saving fails, and asks before it is lost', async (
   const { user, address } = await renderApp(`/notes/${note(1).id}`);
   await user.type(await screen.findByLabelText('Title'), '!');
   await user.click(screen.getByRole('button', { name: 'Save' }));
-  expect(await screen.findByRole('alert')).toHaveTextContent('The service is not available right now.');
+  expect(await screen.findByRole('alert')).toHaveTextContent('Detail of unavailable.');
   expect(screen.getByLabelText('Title')).toHaveValue('Note 1!');
 
   const back = within(screen.getByRole('main')).getByRole('link', { name: 'Notes' });
@@ -123,27 +125,67 @@ it('deletes a note only after a confirmation and shows a failure there', async (
   await user.click(await screen.findByRole('button', { name: 'Delete “Note 2”' }));
   const dialog = await screen.findByRole('alertdialog', { name: 'Delete this note?' });
   await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Too many attempts.');
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Detail of rate_limited.');
 
   api.on(notesApi.remove, () => {
-    api.on(notesApi.list, () => ({ items: [note(1)], nextCursor: null }));
+    api.on(notesApi.list, page([note(1)]));
   });
   await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(rows()).toEqual(['Note 1']);
+  // The button that opened the dialog is gone with its row.
+  await waitFor(() => expect(screen.getByRole('main')).toHaveFocus());
   expect(api.sent(notesApi.remove)[1]?.params).toEqual({ id: note(2).id });
 });
 
 it('says that a note does not exist', async () => {
   apiWithNotes();
   await renderApp(`/notes/${note(1).id}`);
-  expect(await screen.findByText('This does not exist or has been deleted.')).toBeVisible();
+  expect(await screen.findByText('not_found. Detail of not_found.')).toBeVisible();
 });
 
 it('answers a mistyped address with a page that leads home', async () => {
   apiWithNotes(note(1));
   const { user } = await renderApp('/notes/abc');
-  expect(await screen.findByText('Page not found')).toBeVisible();
+  expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeVisible();
+  expect(document.title).toMatch(/^Page not found · /);
   await user.click(screen.getByRole('link', { name: 'Go to the start page' }));
   expect(await screen.findByRole('link', { name: 'Note 1' })).toBeVisible();
+});
+
+it('does not bring a deleted note back from the cache', async () => {
+  apiWithNotes(note(2), note(1));
+  const { user, history } = await renderApp('/notes');
+  await user.click(await screen.findByRole('link', { name: 'Note 2' }));
+  await screen.findByDisplayValue('Note 2');
+  history.back();
+  await user.click(await screen.findByRole('button', { name: 'Delete “Note 2”' }));
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(rows()).toEqual(['Note 1']));
+  history.forward();
+  expect(await screen.findByText('not_found. Detail of not_found.')).toBeVisible();
+  expect(screen.queryByLabelText('Title')).toBeNull();
+});
+
+it('edits the newest text, not the copy from the cache', async () => {
+  const api = apiWithNotes(note(1));
+  const { user, history } = await renderApp('/notes');
+  await user.click(await screen.findByRole('link', { name: 'Note 1' }));
+  await screen.findByDisplayValue('Note 1');
+  history.back();
+  api.on(notesApi.get, note(1, { title: 'From the phone' }));
+  await user.click(await screen.findByRole('link', { name: 'Note 1' }));
+  expect(await screen.findByDisplayValue('From the phone')).toBeVisible();
+});
+
+it('keeps the list on the screen while a search runs', async () => {
+  const api = apiWithNotes(note(1));
+  const { user } = await renderApp('/notes');
+  await screen.findByRole('link', { name: 'Note 1' });
+  let answer = (_: Response): void => undefined;
+  api.on(notesApi.list, () => new Promise<Response>((resolve) => (answer = resolve)));
+  await user.type(screen.getByRole('searchbox'), 'x{Enter}');
+  await waitFor(() => expect(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true'));
+  expect(rows()).toEqual(['Note 1']);
+  answer(problem('unavailable', 503, {}, { 'retry-after': '60' }));
 });

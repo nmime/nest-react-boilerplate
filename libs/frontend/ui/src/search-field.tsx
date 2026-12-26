@@ -1,20 +1,22 @@
-import { Input } from '@app/ui';
 import { Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
+import { cn } from './cn';
+import { Input } from './input';
 
 const pauseMs = 250;
 
-interface SearchFieldProps {
+export interface SearchFieldProps {
   label: string;
-  /** The search that is applied now, from the URL. */
+  /** The search that is applied now, usually from the URL. */
   value: string;
   onSearch: (value: string) => void;
+  className?: string;
 }
 
-/** Applies the search after a short pause in typing. */
-export function SearchField({ label, value, onSearch }: SearchFieldProps) {
+/** Applies the search after a short pause in typing, or at once with Enter. */
+export function SearchField({ label, value, onSearch, className }: SearchFieldProps) {
   const [text, setText] = useState(value);
-  // What this field asked for last. Another value in the URL comes from a link or the history and replaces the text.
+  // What this field asked for last. Another value comes from a link or the history and replaces the text.
   const [asked, setAsked] = useState(value);
   const [applied, setApplied] = useState(value);
   if (value !== applied) {
@@ -26,17 +28,19 @@ export function SearchField({ label, value, onSearch }: SearchFieldProps) {
   }
 
   const wanted = text.trim();
-  useEffect(() => {
+  const apply = () => {
     if (wanted === asked) return;
-    const timer = setTimeout(() => {
-      setAsked(wanted);
-      onSearch(wanted);
-    }, pauseMs);
+    setAsked(wanted);
+    onSearch(wanted);
+  };
+  const applyLater = useEffectEvent(apply);
+  useEffect(() => {
+    const timer = setTimeout(() => applyLater(), pauseMs);
     return () => clearTimeout(timer);
-  }, [wanted, asked, onSearch]);
+  }, [wanted]);
 
   return (
-    <div className="relative w-full sm:max-w-xs">
+    <div className={cn('relative w-full sm:max-w-xs', className)}>
       <Search
         aria-hidden
         className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground sm:top-2.5"
@@ -48,6 +52,7 @@ export function SearchField({ label, value, onSearch }: SearchFieldProps) {
         value={text}
         maxLength={100}
         onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => event.key === 'Enter' && apply()}
         className="pl-9"
       />
     </div>

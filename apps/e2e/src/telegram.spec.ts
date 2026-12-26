@@ -16,9 +16,11 @@ const launch = new URLSearchParams({
 
 test('a Mini App that cannot sign in says so and offers another try', async ({ page }) => {
   await page.goto(`/#${launch}`);
-  const failure = page.getByRole('alert').filter({ hasText: 'Could not sign in with Telegram' });
+  const heading = page.getByRole('heading', { level: 1, name: 'Could not sign in with Telegram' });
+  const failure = page.getByRole('alert').filter({ has: heading });
   await expect(failure).toBeVisible();
-  await expect(failure).toContainText('Close the app and open it again from the chat with the bot.');
+  // This stack has no bot, so the API does not offer the sign-in at all. Its reason is shown as it is.
+  await expect(failure).toContainText('Not found.');
   // Not the page for a browser.
   await expect(page.getByLabel('Password')).toHaveCount(0);
   expect(new URL(page.url()).pathname).toBe('/');

@@ -22,9 +22,9 @@ Delete `libs/backend/notes`, `apps/web/src/notes` and `libs/common/contracts/src
 | `apps/web/src/navigation.ts`                 | the entry                                               |
 | `apps/web/src/i18n/en.json`, `ru.json`       | `nav.notes`, `notes.*`                                  |
 
-Tests use notes as their sample: `cli.int.spec.ts` in `apps/backend/src/cli`; `testing/api-stub.ts` and `auth/sign-in.spec.tsx` in
-`apps/web/src`; `endpoint.spec.ts`, `openapi.spec.ts` and `schemas.spec.ts` in `libs/common/contracts/src`; the specs of
-`libs/frontend/client/src`. Point them to endpoints of your own feature. So build that feature first.
+Tests use notes as their sample: `cli.int.spec.ts` in `apps/backend/src/cli`; `testing/fixtures.ts`, `auth/sign-in.spec.tsx` and
+`telegram/start-telegram.spec.ts` in `apps/web/src`; `endpoint.spec.ts`, `openapi.spec.ts` and `schemas.spec.ts` in
+`libs/common/contracts/src`. Point them to endpoints of your own feature. So build that feature first.
 
 ## Telegram
 
@@ -36,9 +36,9 @@ To switch it off, leave the `TELEGRAM_*` variables empty. Nothing else is needed
 
 **The Mini App.** Delete `apps/web/src/telegram`. Then, in `apps/web`:
 
-- `package.json`: `@tma.js/sdk`. `vite.config.ts` and `src/boot.ts`: `bootTelegramTheme`, and its case in `boot.spec.ts`
+- `package.json`: `@tma.js/sdk`. `vite.config.ts`: `bootTelegramTheme`
 - `src/main.tsx`, `src/app.tsx`, `src/router.tsx`, `src/testing/render-app.tsx`: `launch` and `telegram`
-- `src/settings/connections.tsx`, `src/shared/unsaved-guard.tsx`, `src/shell/account-menu.tsx`: `useTelegram`
+- `src/settings/connections.tsx`, `src/shared/use-unsaved.ts`, `src/shell/account-menu.tsx`: `useTelegram`
 - `src/i18n`: `telegram.*`, `settings.connections.useBrowser`
 
 In `deploy/docker/nginx.conf.template` and `smoke.sh` replace `https://web.telegram.org` in `frame-ancestors` with nothing.
@@ -71,7 +71,7 @@ Table: `broadcasts`.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `libs/common/contracts/src/index.ts`           | the import, the export and the entry in `allEndpoints`                                                        |
 | `libs/common/contracts/src/permissions.ts`     | `broadcasts:read`, `broadcasts:write`, also in the roles                                                      |
-| `libs/common/contracts/src/problem.ts`         | `broadcast_not_editable`, and its texts in `libs/backend/core`, `apps/web`, `apps/admin`                      |
+| `libs/common/contracts/src/problem.ts`         | `broadcast_not_editable`, and its texts in `libs/backend/core`                                                |
 | `apps/backend/package.json`, `src/features.ts` | the package; the entities and both modules                                                                    |
 | `apps/backend/src/worker/worker.int.spec.ts`   | the case that sends a broadcast; use a job of your own                                                        |
 | `apps/admin/src/router.tsx`                    | the three routes                                                                                              |
@@ -99,7 +99,7 @@ Delete the five `ru.json` files: in `src/i18n` of `apps/web`, `apps/admin`, `lib
 - `apps/web/src/i18n/catalogs.ts` and `apps/admin/src/i18n/catalogs.ts`
 - `libs/backend/core/src/http/problem.filter.ts` and `input.ts`
 - `libs/backend/notifications/src/templates.ts` and `libs/backend/telegram/src/texts.ts`
-- `apps/web/index.html` and `language` in `apps/web/src/boot.ts`
+- `index.html` of `apps/web` and `apps/admin`, and `language` in `libs/frontend/client/src/boot.ts`
 - the catalog specs, and the specs that switch the language
 
 With existing data, first delete drafts of broadcasts for Russian readers, then set `locale` in `users` and `audience_locale` in

@@ -37,12 +37,14 @@ export async function createAccount(
   await expect(await request.post(authApi.register.path, { data: account })).toBeOK();
   const subject = locale === 'ru' ? 'Подтвердите адрес почты' : 'Confirm your e-mail address';
   const token = new URL(linkIn(await readMail(request, account.email, subject))).searchParams.get('token');
-  await expect(await request.post(authApi.verifyEmail.path, { data: { token } })).toBeOK();
+  await expect(await request.post(authApi.verifyEmail.path, { data: { token, password: account.password } })).toBeOK();
   return account;
 }
 
-/** Fills the sign-in form that is open. Both apps name the fields alike. */
+/** Fills the sign-in form once it is there. Both apps name the fields alike. */
 export async function submitSignIn(page: Page, { email, password }: Credentials): Promise<void> {
+  // The page before it can have a field for the address too.
+  await expect(page.getByRole('heading', { level: 1, name: /sign[ -]in$/i })).toBeVisible();
   await page.getByLabel('Email', { exact: true }).fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

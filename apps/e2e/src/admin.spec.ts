@@ -28,7 +28,7 @@ test.describe('as the owner', () => {
     await app.reload();
     await expect(title(app, 'Sign in')).toBeVisible();
     await submitSignIn(app, account);
-    await expect(app.getByRole('alert')).toHaveText('This account is blocked.');
+    await expect(app.getByRole('alert')).toContainText('This account cannot be used.');
     await theirs.close();
 
     await page.getByRole('link', { name: 'Show all' }).click();

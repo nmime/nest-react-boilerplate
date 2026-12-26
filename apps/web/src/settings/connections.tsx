@@ -1,10 +1,17 @@
-import { QueryBoundary, useApiMutation, useApiQuery, useErrorMessage, useFormatters, useI18n } from '@app/client';
+import {
+  QueryBoundary,
+  useApiMutation,
+  useApiQuery,
+  useCodeMessage,
+  useErrorMessage,
+  useFormatters,
+  useI18n,
+} from '@app/client';
 import { authApi, type Connection, type IdentityProvider, identityProviders, meApi } from '@app/contracts';
-import { Button, buttonVariants, Card, CardHeader, ConfirmDialog, EmptyState, toast } from '@app/ui';
+import { Alert, Button, buttonVariants, Card, CardHeader, ConfirmDialog, EmptyState, toast } from '@app/ui';
 import { Link2Off } from 'lucide-react';
 import { useState } from 'react';
-import { providerNames, useProviderErrorMessage } from '../auth/providers';
-import { Alert } from '../shared/forms';
+import { providerNames } from '../auth/providers';
 import { useTelegram } from '../telegram/use-telegram';
 
 /** Leaves for the provider, which sends the browser back here. */
@@ -123,7 +130,7 @@ function ProviderRow({ provider, connection, viaBot }: ProviderRowProps) {
 
 export function ConnectionSettings({ error }: { error: string | undefined }) {
   const { t } = useI18n();
-  const describe = useProviderErrorMessage();
+  const describe = useCodeMessage();
   const options = useApiQuery(authApi.options, {});
   // Somebody who linked Telegram in the bot comes back to this tab.
   const connections = useApiQuery(meApi.connections, {}, { refetchOnWindowFocus: 'always' });

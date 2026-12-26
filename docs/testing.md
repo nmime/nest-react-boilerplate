@@ -55,8 +55,8 @@ const { user, address } = await renderApp('/notes');
 expect(await screen.findByRole('link', { name: 'Note 1' })).toBeVisible();
 ```
 
-Find elements by role and name, as a person does. The helpers are in `src/testing` of `apps/web` and `apps/admin`; the two apps
-have their own versions.
+Find elements by role and name, as a person does. The API stub is `@app/client/testing`; `src/testing`
+of each app adds `renderApp`.
 
 ## Browser tests
 

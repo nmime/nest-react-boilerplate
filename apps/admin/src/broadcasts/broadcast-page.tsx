@@ -19,7 +19,12 @@ export function BroadcastPage() {
   const query = useApiQuery(
     broadcastsApi.get,
     { params: { id } },
-    { refetchInterval: ({ state }) => state.data?.status === 'sending' && 2000 },
+    {
+      refetchInterval: ({ state }) => state.data?.status === 'sending' && 2000,
+      // Several people work on one draft: whoever edits it starts from the newest text.
+      refetchOnMount: 'always',
+      refetchOnWindowFocus: 'always',
+    },
   );
   const broadcast = query.data;
   return (
@@ -32,7 +37,7 @@ export function BroadcastPage() {
       <QueryBoundary query={query}>
         {(loaded) =>
           loaded.status === 'draft' && can('broadcasts:write') ? (
-            <Draft broadcast={loaded} />
+            <Draft broadcast={loaded} refresh={query.refetch} />
           ) : (
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <Delivery broadcast={loaded} />
@@ -45,11 +50,12 @@ export function BroadcastPage() {
   );
 }
 
-function Draft({ broadcast }: { broadcast: Broadcast }) {
+function Draft({ broadcast, refresh }: { broadcast: Broadcast; refresh: () => Promise<unknown> }) {
   const { t } = useI18n();
   const audience = useAudience();
   const navigate = useNavigate();
   const [open, setOpen] = useState<'send' | 'remove' | null>(null);
+  const [checking, setChecking] = useState(false);
   const unsavedId = useId();
   const params = { id: broadcast.id };
   const update = useApiMutation(broadcastsApi.update, {
@@ -58,17 +64,27 @@ function Draft({ broadcast }: { broadcast: Broadcast }) {
     onSuccess: () => toast.success(t('broadcast.saved')),
   });
   const close = () => setOpen(null);
+  // What goes out is what the API has, which a colleague may have changed since this page was opened.
+  const askToSend = async () => {
+    setChecking(true);
+    await refresh();
+    setChecking(false);
+    setOpen('send');
+  };
   return (
     <>
       <BroadcastForm
         content={contentOf(broadcast)}
         onSave={(body) => update.mutateAsync({ params, body })}
+        pending={update.isPending}
+        error={update.error}
         actions={(unsaved) => (
           <>
             <Button
               aria-disabled={unsaved}
               aria-describedby={unsaved ? unsavedId : undefined}
-              onClick={() => setOpen('send')}
+              pending={checking}
+              onClick={() => void askToSend()}
             >
               {t('broadcast.send')}
             </Button>
@@ -113,7 +129,7 @@ function Draft({ broadcast }: { broadcast: Broadcast }) {
           confirmLabel={t('broadcast.remove')}
           done={t('broadcast.remove.done')}
           onClose={close}
-          onDone={() => void navigate({ to: '/broadcasts', replace: true })}
+          onDone={() => void navigate({ to: '/broadcasts', replace: true, ignoreBlocker: true })}
         />
       )}
     </>

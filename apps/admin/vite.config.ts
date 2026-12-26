@@ -1,4 +1,4 @@
-import { bootTheme } from '@app/client/boot-theme';
+import { bootTheme, configureZod, watchBoot } from '@app/client/boot';
 import { bootScript } from '@app/tools/boot-script';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -8,7 +8,7 @@ const base = '/admin/';
 
 export default defineConfig({
   base,
-  plugins: [react(), tailwindcss(), bootScript([bootTheme], base)],
+  plugins: [react(), tailwindcss(), bootScript([configureZod, bootTheme, watchBoot], base)],
   server: { port: 5174, strictPort: true, proxy: { '/api': 'http://localhost:3000' } },
   build: { sourcemap: 'hidden' },
   test: {

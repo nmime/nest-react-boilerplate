@@ -1,5 +1,5 @@
 import { useApiMutation, useApiQuery, useI18n, useSession } from '@app/client';
-import { type Job, jobsApi, jobStates } from '@app/contracts';
+import { auditApi, type Job, jobsApi, jobStates } from '@app/contracts';
 import { Button, type Column, Sheet, toast } from '@app/ui';
 import { keepPreviousData } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
@@ -76,7 +76,7 @@ function RetryButton({ job }: { job: Job }) {
   const { t } = useI18n();
   const { can } = useSession();
   const retry = useApiMutation(jobsApi.retry, {
-    invalidates: [jobsApi.list, jobsApi.stats],
+    invalidates: [jobsApi.list, jobsApi.stats, auditApi.list],
     onSuccess: () => toast.success(t('jobs.retried')),
   });
   if (job.state !== 'dead' || !can('jobs:write')) return null;

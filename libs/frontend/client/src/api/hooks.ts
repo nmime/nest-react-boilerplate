@@ -1,6 +1,7 @@
 import type { Endpoint, OutputOf, Page, RequestOf } from '@app/contracts';
 import {
   type InfiniteData,
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   type UseMutationOptions,
@@ -34,7 +35,10 @@ type ItemOf<E extends Endpoint> = OutputOf<E> extends Page<infer Item> ? Item : 
 
 const allItems = <Item>({ pages }: InfiniteData<Page<Item>>) => pages.flatMap(({ items }) => items);
 
-/** A list with cursor pages. `data` holds the items of all pages loaded so far; `fetchNextPage` adds one. */
+/**
+ * A list with cursor pages. `data` holds the items of all pages loaded so far; `fetchNextPage` adds one. When the filters
+ * change, the previous items stay as `isPlaceholderData` until the new ones arrive.
+ */
 export function useApiInfiniteQuery<E extends Endpoint>(
   // Only endpoints that answer with a page.
   endpoint: E & ([ItemOf<E>] extends [never] ? never : unknown),
@@ -53,6 +57,7 @@ export function useApiInfiniteQuery<E extends Endpoint>(
     initialPageParam: undefined as string | undefined,
     getNextPageParam: ({ nextCursor }) => nextCursor,
     select: allItems<ItemOf<E>>,
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -1,4 +1,3 @@
-import type { Me, Problem, ProblemCode } from '@app/contracts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -7,22 +6,30 @@ import { createAppQueryClient } from '../api/query-client';
 import { createI18n, defineCatalogs } from '../i18n/i18n';
 import { I18nProvider } from '../i18n/i18n-provider';
 
+const library = {
+  'errors.unknown': 'Something failed',
+  'errors.network': 'Offline',
+  'errors.timeout': 'Too slow',
+  'errors.invalid_response': 'Not understood',
+  'errors.internal': 'Broken',
+  'errors.unavailable': 'Not available',
+  'errors.rate_limited': 'Too fast',
+  'errors.sign_in_failed': 'Not signed in',
+  'validation.required': 'Fill in',
+  'validation.email': 'Not an address',
+  'validation.tooShort': 'Shorter than {min}',
+  'validation.tooLong': 'Longer than {max}',
+  'validation.invalid': 'Wrong',
+  'unsaved.title': 'Leave?',
+  'unsaved.description': 'Changes will be lost',
+  'unsaved.leave': 'Leave',
+  'unsaved.stay': 'Stay',
+};
+
 export const catalogs = defineCatalogs({
-  en: async () => ({
-    default: { greeting: 'Hello, {name}', 'errors.conflict': 'Already changed', 'errors.unknown': 'Something failed' },
-  }),
-  ru: async () => ({
-    default: { greeting: 'Привет, {name}', 'errors.conflict': 'Уже изменено', 'errors.unknown': 'Ошибка' },
-  }),
+  en: async () => ({ default: { ...library, greeting: 'Hello, {name}' } }),
+  ru: async () => ({ default: { ...library, greeting: 'Привет, {name}', 'validation.required': 'Заполните' } }),
 });
-
-export const json = (body: unknown, init: ResponseInit = {}) =>
-  new Response(JSON.stringify(body), { ...init, headers: { 'content-type': 'application/json', ...init.headers } });
-
-export function problem(code: ProblemCode, status: number, extra: Partial<Problem> = {}, headers = {}) {
-  const body = { type: `urn:problem:${code}`, title: code, status, code, requestId: 'r1', ...extra };
-  return json(body, { status, headers: { 'content-type': 'application/problem+json', ...headers } });
-}
 
 type Answer = (url: string, init: RequestInit) => Response | Promise<Response>;
 
@@ -40,18 +47,6 @@ export const hang: Answer = (_url, { signal }) =>
   new Promise((_resolve, reject) => {
     signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
   });
-
-export const account = (id: string, permissions: Me['permissions'] = []): Me => ({
-  id,
-  email: `${id}@example.com`,
-  emailVerified: true,
-  displayName: id,
-  locale: 'en',
-  roles: ['user'],
-  permissions,
-  hasPassword: true,
-  createdAt: '2026-01-01T00:00:00.000Z',
-});
 
 export async function createHarness() {
   const i18n = await createI18n(catalogs);

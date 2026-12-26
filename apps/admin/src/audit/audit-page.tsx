@@ -5,7 +5,7 @@ import { keepPreviousData } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { X } from 'lucide-react';
 import { useState } from 'react';
-import { Filters, ListTable, SelectFilter, useDraft, useListSearch } from '../shared/list-page';
+import { Filters, ListTable, SelectFilter, useListSearch } from '../shared/list-page';
 import { noValue, Page, Time } from '../shared/page';
 import { EventSheet } from './event-sheet';
 import { knownActions, knownTargetTypes, useEventLabels } from './event-labels';
@@ -94,6 +94,13 @@ export function AuditPage() {
       {selected && <EventSheet event={selected} onFilter={show} onClose={() => setSelected(null)} />}
     </Page>
   );
+}
+
+/** What is being typed, until the URL says something else, for example after "Clear filters". */
+function useDraft(value: string) {
+  const [draft, setDraft] = useState({ value, text: value });
+  if (draft.value !== value) setDraft({ value, text: draft.text.trim() === value ? draft.text : value });
+  return [draft.text, (text: string) => setDraft({ value, text })] as const;
 }
 
 interface DayFilterProps {

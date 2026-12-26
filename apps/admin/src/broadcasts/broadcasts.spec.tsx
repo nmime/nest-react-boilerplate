@@ -1,7 +1,8 @@
-import { type Broadcast, broadcastsApi } from '@app/contracts';
+import { page, problem } from '@app/client/testing';
+import { authApi, type Broadcast, broadcastsApi } from '@app/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { asRole, Failure, page } from '../testing/api';
+import { asRole } from '../testing/accounts';
 import { renderApp } from '../testing/render-app';
 
 const draft: Broadcast = {
@@ -24,11 +25,13 @@ afterEach(() => {
 
 it('creates a draft with a preview and opens it', async () => {
   const api = asRole('admin').on(broadcastsApi.list, page([])).on(broadcastsApi.get, draft);
-  api.on(broadcastsApi.create, new Failure('unavailable', 503));
+  api.on(broadcastsApi.create, problem('unavailable', 503));
   const { user, url } = await renderApp('/broadcasts');
   await user.click(await screen.findByRole('link', { name: 'New broadcast' }));
   await user.click(await screen.findByRole('button', { name: 'Save draft' }));
-  expect(await screen.findByText('Write a title of 1 to 120 characters')).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveAccessibleDescription('Fill in this field'),
+  );
   expect(api.sent(broadcastsApi.create)).toEqual([]);
 
   await user.type(screen.getByRole('textbox', { name: 'Title' }), 'Maintenance');
@@ -36,7 +39,7 @@ it('creates a draft with a preview and opens it', async () => {
   await user.click(screen.getByRole('checkbox', { name: 'Telegram' }));
   expect(within(screen.getByRole('region', { name: 'Message' })).getByText('Tonight at ten.')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Save draft' }));
-  expect(await screen.findByText(/not available right now/)).toBeVisible();
+  expect(await screen.findByText('unavailable. Detail of unavailable.')).toBeVisible();
 
   api.on(broadcastsApi.create, draft);
   await user.click(screen.getByRole('button', { name: 'Save draft' }));
@@ -97,4 +100,40 @@ it('is read-only without the permission to write', async () => {
   expect(await screen.findByText('Tonight at ten.')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Send' })).not.toBeInTheDocument();
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+});
+
+it('shows and sends the text of a colleague, not the cached copy', async () => {
+  const api = asRole('admin')
+    .on(broadcastsApi.list, page([draft]))
+    .on(broadcastsApi.get, draft);
+  const { user } = await renderApp('/broadcasts');
+  await user.click(await screen.findByRole('link', { name: 'Maintenance' }));
+  expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('Maintenance');
+
+  api.on(broadcastsApi.get, { ...draft, title: 'Cancelled' });
+  await user.click(screen.getByRole('button', { name: 'Send' }));
+  expect(await screen.findByRole('alertdialog', { name: 'Send “Cancelled”?' })).toBeVisible();
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Cancelled');
+});
+
+it('asks before unsaved changes are lost, also by signing out', async () => {
+  const api = asRole('admin')
+    .on(broadcastsApi.get, draft)
+    .on(broadcastsApi.list, page([draft]))
+    .on(authApi.logout, undefined);
+  const { user, url } = await renderApp(`/broadcasts/${draft.id}`);
+  await user.type(await screen.findByRole('textbox', { name: 'Title' }), '!');
+  await user.click(screen.getByRole('link', { name: 'All broadcasts' }));
+  await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+  expect(screen.getByRole('textbox', { name: 'Title' })).toHaveValue('Maintenance!');
+
+  await user.click(screen.getByRole('button', { name: /^Account menu/ }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+  await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+  expect(api.sent(authApi.logout)).toEqual([]);
+
+  await user.click(screen.getByRole('link', { name: 'All broadcasts' }));
+  await user.click(await screen.findByRole('button', { name: 'Leave' }));
+  await waitFor(() => expect(url()).toBe('/broadcasts'));
 });

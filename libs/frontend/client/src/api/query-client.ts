@@ -1,4 +1,4 @@
-import { type Endpoint, type Me, meApi } from '@app/contracts';
+import { type Endpoint, type Me, meApi, type RequestOf } from '@app/contracts';
 import { MutationCache, QueryClient, useQueryClient } from '@tanstack/react-query';
 import { errorMessage } from '../error-message';
 import type { I18n } from '../i18n/i18n';
@@ -64,6 +64,11 @@ export class AppQueryClient extends QueryClient {
         this.#separateAccounts(this.getQueryData<Me | null>(sessionKey)?.id ?? null);
       }
     });
+  }
+
+  /** Drops the cached answer to one request, for something that no longer exists. */
+  forget<E extends Endpoint>(endpoint: E, request: RequestOf<E>) {
+    this.removeQueries({ queryKey: requestKey(endpoint, request), exact: true });
   }
 
   /** Asks again who is signed in, instead of trusting an answer that may be older than the last sign-in. */

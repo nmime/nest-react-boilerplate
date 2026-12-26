@@ -1,40 +1,57 @@
-import { useApiMutation, useI18n } from '@app/client';
-import { authApi, meApi } from '@app/contracts';
-import { Button } from '@app/ui';
-import { getRouteApi, Link } from '@tanstack/react-router';
-import { Alert, FormError } from '../shared/forms';
+import { FormError, useApiMutation, useI18n, useSession, useZodForm } from '@app/client';
+import { authApi } from '@app/contracts';
+import { Alert, Button, Field, Input } from '@app/ui';
+import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
 import { AuthCard } from './auth-layout';
 
 const route = getRouteApi('/linked/verify-email');
 
-/** Asks for a click, because mail scanners open links too and the token works only once. */
+/** The password proves that the address belongs to whoever registered it, not only to whoever opened the link. */
 export function VerifyPage() {
   const { t } = useI18n();
   const { token } = route.useSearch();
-  const verify = useApiMutation(authApi.verifyEmail, { silentError: true, invalidates: [meApi.get] });
+  const navigate = useNavigate();
+  const { refresh } = useSession();
+  const verify = useApiMutation(authApi.verifyEmail, {
+    silentError: true,
+    onSuccess: async () => {
+      if (!(await refresh())) throw new Error('The browser did not keep the session cookie');
+      await navigate({ to: '/', replace: true });
+    },
+  });
+  const { register, handleSubmit, formState } = useZodForm(authApi.verifyEmail.schemas.body.pick({ password: true }), {
+    password: '',
+  });
+  const wrong = verify.error?.code === 'invalid_credentials';
 
-  if (verify.isSuccess) {
-    return (
-      <AuthCard title={t('auth.verify.done')}>
-        <Button asChild>
-          <Link to="/sign-in">{t('common.continue')}</Link>
-        </Button>
-      </AuthCard>
-    );
-  }
   return (
     <AuthCard
       title={t('auth.verify.title')}
-      description={t('auth.verify.description')}
+      description={token && t('auth.verify.description')}
       footer={<Link to="/check-inbox">{t('auth.signIn.resend')}</Link>}
     >
-      <FormError error={verify.error} />
+      {!wrong && <FormError error={verify.error} />}
       {token ? (
-        <Button pending={verify.isPending} onClick={() => verify.mutate({ body: { token } })}>
-          {t('auth.verify.submit')}
-        </Button>
+        <form
+          noValidate
+          className="grid gap-4"
+          onSubmit={handleSubmit(({ password }) => verify.mutate({ body: { token, password } }))}
+        >
+          <Field
+            label={t('field.password')}
+            error={formState.errors.password?.message ?? (wrong && t('auth.verify.wrongPassword'))}
+          >
+            <Input type="password" autoComplete="current-password" {...register('password')} />
+          </Field>
+          <Button type="submit" pending={verify.isPending}>
+            {t('auth.verify.submit')}
+          </Button>
+          <Button asChild variant="link" className="justify-self-center">
+            <Link to="/forgot-password">{t('auth.signIn.forgot')}</Link>
+          </Button>
+        </form>
       ) : (
-        <Alert>{t('errors.token_invalid')}</Alert>
+        <Alert>{t('auth.badLink')}</Alert>
       )}
     </AuthCard>
   );

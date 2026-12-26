@@ -38,7 +38,7 @@ export interface AppContext {
 const page = <Module extends Record<string, unknown>, Name extends keyof Module & string>(
   load: () => Promise<Module>,
   name: Name,
-) => ({ component: lazyRouteComponent(() => importWithRetry(load), name) });
+) => ({ component: lazyRouteComponent(() => importWithRetry(load, { reload: false }), name) });
 
 const root = createRootRouteWithContext<AppContext>()({
   component: (): ReactNode => (
@@ -77,7 +77,7 @@ const guest = createRoute({
 const linked = createRoute({
   getParentRoute: () => root,
   id: 'linked',
-  validateSearch: searchOf(authApi.verifyEmail.schemas.body),
+  validateSearch: searchOf(authApi.verifyEmail.schemas.body.pick({ token: true })),
   component: AuthLayout,
 });
 

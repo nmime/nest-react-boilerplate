@@ -44,5 +44,5 @@ test('a note is created, found, edited and deleted', async ({ page }) => {
   await page.getByRole('alertdialog', { name: 'Delete this note?' }).getByRole('button', { name: 'Delete' }).click();
   await expect(page.getByText('No notes match')).toBeVisible();
   await page.goto(address);
-  await expect(page.getByText('This does not exist or has been deleted.')).toBeVisible();
+  await expect(page.getByText(/This does not exist, or it has been deleted/)).toBeVisible();
 });

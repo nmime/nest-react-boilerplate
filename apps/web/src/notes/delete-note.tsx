@@ -1,4 +1,4 @@
-import { useApiMutation, useErrorMessage, useI18n } from '@app/client';
+import { useApiMutation, useAppQueryClient, useErrorMessage, useI18n } from '@app/client';
 import { type Note, notesApi } from '@app/contracts';
 import { Button, ConfirmDialog, toast } from '@app/ui';
 import { Trash2 } from 'lucide-react';
@@ -14,6 +14,7 @@ interface DeleteNoteProps {
 export function DeleteNote({ note, compact = false, onDeleted }: DeleteNoteProps) {
   const { t } = useI18n();
   const describe = useErrorMessage();
+  const client = useAppQueryClient();
   const [open, setOpen] = useState(false);
   const remove = useApiMutation(notesApi.remove, {
     invalidates: [notesApi.list],
@@ -22,6 +23,8 @@ export function DeleteNote({ note, compact = false, onDeleted }: DeleteNoteProps
       setOpen(false);
       toast.success(t('notes.deleted'));
       await onDeleted?.();
+      // Or "back" would open the note again, from the cache.
+      client.forget(notesApi.get, { params: { id: note.id } });
     },
   });
   const ask = () => {

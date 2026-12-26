@@ -23,6 +23,7 @@ export {
 } from './menu';
 export * from './page-header';
 export * from './pagination';
+export { SearchField, type SearchFieldProps } from './search-field';
 export * from './select';
 export * from './tabs';
 export * from './toaster';

@@ -1,16 +1,13 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { authApi } from '@app/contracts';
 import { Button, Field, Input } from '@app/ui';
 import { Link } from '@tanstack/react-router';
-import { FormError, useZodForm } from '../shared/forms';
 import { AuthCard } from './auth-layout';
 
 export function ForgotPage() {
   const { t } = useI18n();
   const send = useApiMutation(authApi.forgotPassword, { silentError: true });
-  const { register, handleSubmit, formState } = useZodForm(authApi.forgotPassword.schemas.body, {
-    defaultValues: { email: '' },
-  });
+  const { register, handleSubmit, formState } = useZodForm(authApi.forgotPassword.schemas.body, { email: '' });
   const back = <Link to="/sign-in">{t('auth.backToSignIn')}</Link>;
 
   if (send.isSuccess) {

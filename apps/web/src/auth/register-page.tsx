@@ -1,8 +1,7 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { authApi } from '@app/contracts';
 import { Button, Field, Input } from '@app/ui';
 import { getRouteApi, Link, useNavigate } from '@tanstack/react-router';
-import { FormError, useZodForm } from '../shared/forms';
 import { AuthCard } from './auth-layout';
 import { ProviderButtons } from './providers';
 
@@ -17,7 +16,9 @@ export function RegisterPage() {
     onSuccess: (_, { body }) => navigate({ to: '/check-inbox', state: { email: body.email } }),
   });
   const { register, handleSubmit, formState } = useZodForm(authApi.register.schemas.body, {
-    defaultValues: { displayName: '', email: '', password: '' },
+    displayName: '',
+    email: '',
+    password: '',
   });
   const { errors } = formState;
 

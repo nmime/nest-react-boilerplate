@@ -1,21 +1,9 @@
-import { type AppQueryClient, type I18n, I18nProvider, QueryViews, useI18n, useSession } from '@app/client';
+import { type AppQueryClient, type I18n, I18nProvider, QueryViews, useI18n, useSessionGuards } from '@app/client';
 import { Toaster } from '@app/ui';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from '@tanstack/react-router';
-import { useEffect, useRef } from 'react';
 import type { AppRouter } from './router';
 import { LoadError, Loading } from './shell/states';
-
-/** Runs the guards of the current route again after a sign-in, a sign-out or a change of permissions. */
-function useSessionGuards(router: AppRouter) {
-  const { status, user } = useSession();
-  const access = status === 'loading' ? undefined : [user?.id, ...(user?.permissions ?? [])].join();
-  const previous = useRef(access);
-  useEffect(() => {
-    if (previous.current !== undefined && previous.current !== access) void router.invalidate();
-    previous.current = access;
-  }, [router, access]);
-}
 
 function Routes({ router }: { router: AppRouter }) {
   const { t } = useI18n();

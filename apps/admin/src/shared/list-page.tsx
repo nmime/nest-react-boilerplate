@@ -1,9 +1,9 @@
 import { useErrorMessage, useI18n } from '@app/client';
 import type { Page as ListPage } from '@app/contracts';
-import { Button, DataTable, type DataTableProps, EmptyState, Input, Pagination, Select } from '@app/ui';
+import { Button, DataTable, type DataTableProps, EmptyState, Pagination, Select } from '@app/ui';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { LoadError } from '../shell/states';
 
 type Search = Readonly<Record<string, string | undefined>>;
@@ -111,47 +111,6 @@ export function SelectFilter<Value extends string>({ label, value, options, onCh
       options={[{ value: all, label: t('list.any', { label }) }, ...options]}
       onValueChange={(next) => onChange(next === all ? undefined : next)}
       className="max-sm:flex-1 max-sm:basis-2/5 sm:w-44"
-    />
-  );
-}
-
-/** What is being typed, until the URL says something else, for example after "Clear filters". */
-export function useDraft(value: string) {
-  const [draft, setDraft] = useState({ value, text: value });
-  if (draft.value !== value) setDraft({ value, text: draft.text.trim() === value ? draft.text : value });
-  return [draft.text, (text: string) => setDraft({ value, text })] as const;
-}
-
-interface SearchFilterProps {
-  label: string;
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
-}
-
-/** Applies the text shortly after the last key press, or at once with Enter. */
-export function SearchFilter({ label, value = '', onChange }: SearchFilterProps) {
-  const [text, setText] = useDraft(value);
-  const timer = useRef(0);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const apply = (next: string, delayMs: number) => {
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => onChange(next.trim() || undefined), delayMs);
-  };
-  return (
-    <Input
-      type="search"
-      aria-label={label}
-      placeholder={label}
-      maxLength={100}
-      value={text}
-      onChange={(event) => {
-        setText(event.target.value);
-        apply(event.target.value, 300);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') apply(text, 0);
-      }}
-      className="sm:w-72"
     />
   );
 }

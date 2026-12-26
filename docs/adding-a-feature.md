@@ -25,7 +25,7 @@ Paths are plural and in kebab-case. Dates use `isoDate`, lists use `pageQuery` a
 In `index.ts` of the same folder add the import, the `export *` line and the entry in `allEndpoints`.
 
 A new permission goes into `permissions.ts`, together with the roles that hold it. A new problem code goes into
-`problem.ts`; its texts go into the catalogs of `libs/backend/core`, `apps/web` and `apps/admin`.
+`problem.ts`; its title and detail go into the catalogs of `libs/backend/core`, and the apps show them as they come.
 
 ## 2. Backend library
 
@@ -116,8 +116,11 @@ pnpm db:migrate
 
 - `apps/web/src/navigation.ts`: an entry, if the page belongs into the main navigation.
 - `apps/web/src/i18n/en.json` and `ru.json`: the texts. `t('notes.title')` accepts only keys that exist.
-- Forms use `useZodForm` from `apps/web/src/shared/forms.tsx` with the request schema of the endpoint. Set
-  `silentError: true` on a mutation whose error the form shows itself; other errors appear as a toast.
+- Forms use `useZodForm` of `@app/client` with the request schema of the endpoint and the values that are saved now. A
+  form that stays open after saving submits through `submitTo`, so text typed meanwhile survives. `useUnsavedChanges`
+  asks before changes are lost.
+- Set `silentError: true` on a mutation whose error the form shows itself with `FormError`; other errors appear as a toast.
+  Load what is edited with `refetchOnMount: 'always'`, or the form starts from an old copy.
 
 A page of the admin console is one entry in `pages` of `apps/admin/src/router.tsx`. Its `permission` guards the page and
 hides the navigation entry. The api checks the permission in any case.

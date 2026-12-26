@@ -51,7 +51,9 @@ function Modal(props: FrameProps) {
             onCloseAutoFocus={(event) => {
               // Radix only knows its own trigger; these dialogs are opened by state.
               event.preventDefault();
-              opener.current?.focus();
+              // The action may have removed the row it was opened from; then the page itself is the next best place.
+              if (opener.current?.isConnected) opener.current.focus();
+              else document.querySelector('main')?.focus({ preventScroll: true });
             }}
             onInteractOutside={(event) => {
               const onToast = event.target instanceof Element && event.target.closest('[data-sonner-toaster]');

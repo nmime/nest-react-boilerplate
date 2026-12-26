@@ -1,7 +1,8 @@
+import { page, problem } from '@app/client/testing';
 import { auditApi, type AuditEvent, type Role, type UserDetail, usersApi, type UserSummary } from '@app/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import { expect, it } from 'vitest';
-import { asRole, Failure, page } from '../testing/api';
+import { asRole } from '../testing/accounts';
 import { renderApp } from '../testing/render-app';
 
 const id = '01900000-0000-7000-8000-000000000042';
@@ -95,7 +96,7 @@ it('shows an account with its sign-in data and recent changes', async () => {
 
 it('blocks with a reason; a refusal keeps the dialog and the reason', async () => {
   const { user, api } = await openUser('admin');
-  api.on(usersApi.block, new Failure('last_owner', 409));
+  api.on(usersApi.block, problem('last_owner', 409));
   await user.click(await screen.findByRole('button', { name: 'Block' }));
   const dialog = await screen.findByRole('alertdialog', { name: 'Block Bob?' });
   const confirm = within(dialog).getByRole('button', { name: 'Block' });
@@ -106,7 +107,7 @@ it('blocks with a reason; a refusal keeps the dialog and the reason', async () =
   expect(api.sent(usersApi.block)).toEqual([]);
 
   await user.type(reason, ' spam{Enter}');
-  expect(await within(dialog).findByRole('alert')).toHaveTextContent('This is the last owner.');
+  expect(await within(dialog).findByRole('alert')).toHaveTextContent('Detail of last_owner.');
   expect(reason).toHaveValue('no spam');
 
   const after: UserDetail = { ...bob, status: 'blocked' };

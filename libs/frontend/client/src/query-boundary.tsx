@@ -36,7 +36,7 @@ export function QueryBoundary<Data>({ query, empty, children, ...own }: QueryBou
   const describe = useErrorMessage();
   const { data, error } = query;
   if (data !== undefined) return empty !== undefined && isEmptyList(data) ? empty : children(data);
-  if (!error) return own.loading ?? defaults.loading;
+  if (!error) return own.loading === undefined ? defaults.loading : own.loading;
   const showError = own.error ?? defaults.error;
   return showError({ message: describe(error), retry: () => void query.refetch() });
 }

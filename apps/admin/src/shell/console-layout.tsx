@@ -1,4 +1,4 @@
-import { type MessageKey, useI18n, useSession } from '@app/client';
+import { type MessageKey, UnsavedChanges, useI18n, useSession } from '@app/client';
 import { type Permission, productName } from '@app/contracts';
 import { AppShell } from '@app/ui';
 import { Link, Outlet } from '@tanstack/react-router';
@@ -27,19 +27,22 @@ export function ConsoleLayout({ pages }: { pages: readonly PageRoute[] }) {
     return [{ key: fullPath, label: t(entry.label), icon: <entry.icon aria-hidden />, link }];
   });
   return (
-    <AppShell
-      brand={productName}
-      nav={nav}
-      narrow="sheet"
-      labels={{
-        skip: t('shell.skip'),
-        nav: t('shell.nav'),
-        openMenu: t('shell.openMenu'),
-        closeMenu: t('common.close'),
-      }}
-      account={<AccountMenu user={user} />}
-    >
-      <Outlet />
-    </AppShell>
+    // Another account starts with a page of its own instead of the data of the previous one.
+    <UnsavedChanges key={user.id}>
+      <AppShell
+        brand={productName}
+        nav={nav}
+        narrow="sheet"
+        labels={{
+          skip: t('shell.skip'),
+          nav: t('shell.nav'),
+          openMenu: t('shell.openMenu'),
+          closeMenu: t('common.close'),
+        }}
+        account={<AccountMenu user={user} />}
+      >
+        <Outlet />
+      </AppShell>
+    </UnsavedChanges>
   );
 }

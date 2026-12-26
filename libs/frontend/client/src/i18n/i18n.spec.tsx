@@ -47,9 +47,8 @@ describe('another locale', () => {
     return <p>{`${locale}: ${t('greeting', { name: 'Ann' })} ${format.number(1.5)}`}</p>;
   }
 
-  it('re-renders, is saved, and is handed to the app', async () => {
-    const onLocaleChange = vi.fn();
-    const i18n = await createI18n(catalogs, { onLocaleChange });
+  it('re-renders and is saved', async () => {
+    const i18n = await createI18n(catalogs);
     render(
       <I18nProvider i18n={i18n}>
         <Page />
@@ -62,7 +61,6 @@ describe('another locale', () => {
     expect(screen.getByText('ru: Привет, Ann 1,5')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('ru');
     expect(localStorage.getItem('locale')).toBe('ru');
-    expect(onLocaleChange).toHaveBeenCalledExactlyOnceWith('ru');
   });
 
   it('ignores a slow catalog after somebody picked a different language', async () => {
@@ -79,25 +77,29 @@ describe('another locale', () => {
   });
 });
 
-it('types a translation after the English keys', () => {
-  const loaders = { en: async () => ({ default: { a: 'A', b: 'B' } }), ru: async () => ({ default: { a: 'А' } }) };
-  // @ts-expect-error b is not translated
-  defineCatalogs(loaders);
-  expectTypeOf(defineCatalogs({ en: loaders.en, ru: loaders.en })).toEqualTypeOf<Catalogs<'a' | 'b'>>();
+it('types a translation after the English keys, which include the texts of this library', async () => {
+  const source = { ...(await catalogs.en()).default, a: 'A' };
+  const { a: _missing, ...incomplete } = source;
+  // @ts-expect-error a is not translated
+  defineCatalogs({ en: async () => ({ default: source }), ru: async () => ({ default: incomplete }) });
+  // @ts-expect-error the texts of the library are missing
+  defineCatalogs({ en: async () => ({ default: { a: 'A' } }), ru: async () => ({ default: { a: 'А' } }) });
+  const load = async () => ({ default: source });
+  expectTypeOf(defineCatalogs({ en: load, ru: load })).toEqualTypeOf<Catalogs<keyof typeof source>>();
 });
 
-it('words an error by its code, then by the API, then in general', async () => {
+it('says what the API said, and has words of its own only for a failure without an answer', async () => {
   const { translator } = await createI18n(catalogs);
-  const problem = {
+  const answer = {
     type: '',
-    title: '',
-    status: 400,
+    title: 'Conflict',
+    status: 409,
     code: 'conflict',
     requestId: '',
-    detail: 'From the API',
+    detail: 'Reload.',
   } as const;
-  expect(errorMessage(translator, new ApiError('conflict', { problem }))).toBe('Already changed');
-  expect(errorMessage(translator, new ApiError('last_owner', { problem }))).toBe('From the API');
-  expect(errorMessage(translator, new ApiError('network'))).toBe('Something failed');
+  expect(errorMessage(translator, new ApiError('conflict', { problem: answer }))).toBe('Conflict. Reload.');
+  expect(errorMessage(translator, new ApiError('network'))).toBe('Offline');
+  expect(errorMessage(translator, new ApiError('forbidden'))).toBe('Something failed');
   expect(errorMessage(translator, new Error('internal detail'))).toBe('Something failed');
 });

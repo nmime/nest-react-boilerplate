@@ -1,20 +1,13 @@
 /* eslint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role --
    Safari drops the implicit table roles once the narrow layout changes `display`, so they are written out. */
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react';
 import { cloneElement, type HTMLAttributes, type MouseEvent, type ReactElement, type ReactNode } from 'react';
 import { cn } from './cn';
 import { Skeleton } from './feedback';
-
-export interface TableSort {
-  key: string;
-  direction: 'asc' | 'desc';
-}
 
 export interface Column<Row> {
   key: string;
   header: ReactNode;
   cell: (row: Row) => ReactNode;
-  sortable?: boolean;
   /** Numbers and row actions belong at the end of the cell. */
   align?: 'start' | 'end';
   /** Keeps the header for screen readers only, for example above row actions. */
@@ -34,8 +27,6 @@ export interface DataTableProps<Row> {
   rowKey: (row: Row) => string;
   /** An empty router link to the row. It wraps the first cell; a click anywhere else in the row follows it too. */
   rowLink?: (row: Row) => ReactElement;
-  sort?: TableSort | undefined;
-  onSortChange?: (sort: TableSort) => void;
   /** Without rows shows placeholders; with rows keeps them, dimmed, until the new ones arrive. */
   loading?: boolean;
   /** An ErrorState, shown instead of the rows. */
@@ -58,47 +49,6 @@ function openRow(event: MouseEvent<HTMLTableRowElement>) {
   row
     .querySelector('[data-row-link]')
     ?.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey, metaKey, shiftKey }));
-}
-
-function HeaderCell<Row>({ column, sort, onSortChange }: { column: Column<Row> } & SortProps) {
-  const direction = sort?.key === column.key ? sort.direction : undefined;
-  const className = cn(
-    'h-9 px-4 text-xs font-medium whitespace-nowrap text-muted-foreground max-sm:h-auto max-sm:px-0',
-    column.align === 'end' ? 'text-right' : 'text-left',
-    // On narrow screens the header row only offers sorting; the cells carry their labels.
-    !column.sortable && 'max-sm:sr-only',
-    column.className,
-  );
-  if (!column.sortable) {
-    return (
-      <th role="columnheader" scope="col" className={className}>
-        {column.headerHidden ? <span className="sr-only">{column.header}</span> : column.header}
-      </th>
-    );
-  }
-  const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ChevronsUpDown;
-  const ariaSort = direction === 'asc' ? 'ascending' : direction === 'desc' ? 'descending' : 'none';
-  return (
-    <th role="columnheader" scope="col" aria-sort={ariaSort} className={className}>
-      <button
-        type="button"
-        onClick={() => onSortChange?.({ key: column.key, direction: direction === 'asc' ? 'desc' : 'asc' })}
-        className={cn(
-          'inline-flex min-h-9 items-center gap-1 rounded-sm transition-colors hover:text-foreground sm:min-h-7',
-          column.align === 'end' && 'sm:flex-row-reverse',
-          direction && 'text-foreground',
-        )}
-      >
-        {column.header}
-        <Icon aria-hidden className={cn('size-3.5 shrink-0', direction && 'text-primary')} />
-      </button>
-    </th>
-  );
-}
-
-interface SortProps {
-  sort: TableSort | undefined;
-  onSortChange: ((sort: TableSort) => void) | undefined;
 }
 
 function Cell({ column, first, children }: { column: Column<never>; first: boolean; children: ReactNode }) {
@@ -137,9 +87,9 @@ function Cell({ column, first, children }: { column: Column<never>; first: boole
   );
 }
 
-/** A table on wide screens and a list of cards below 640 px, from the same markup. Sorting is up to the caller. */
+/** A table on wide screens and a list of cards below 640 px, from the same markup. */
 export function DataTable<Row>(props: DataTableProps<Row>) {
-  const { label, columns, rows, rowKey, rowLink, sort, onSortChange, loading = false, error, empty } = props;
+  const { label, columns, rows, rowKey, rowLink, loading = false, error, empty } = props;
   const placeholders = loading && !error && rows.length === 0;
   const message = error || (rows.length === 0 && !loading && empty);
   const rowClass =
@@ -147,16 +97,22 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   return (
     <div className="overflow-x-auto rounded-lg border border-border bg-card">
       <table role="table" aria-label={label} aria-busy={loading} className="w-full max-sm:block">
-        <thead
-          role="rowgroup"
-          className={cn(
-            'border-b border-border bg-muted max-sm:block',
-            !columns.some((column) => column.sortable) && 'max-sm:sr-only',
-          )}
-        >
-          <tr role="row" className="max-sm:flex max-sm:flex-wrap max-sm:gap-x-4 max-sm:px-4">
-            {columns.map((column) => (
-              <HeaderCell key={column.key} column={column} sort={sort} onSortChange={onSortChange} />
+        {/* On narrow screens the cells carry their labels themselves. */}
+        <thead role="rowgroup" className="border-b border-border bg-muted max-sm:sr-only">
+          <tr role="row">
+            {columns.map(({ key, header, headerHidden, align, className }) => (
+              <th
+                key={key}
+                role="columnheader"
+                scope="col"
+                className={cn(
+                  'h-9 px-4 text-xs font-medium whitespace-nowrap text-muted-foreground',
+                  align === 'end' ? 'text-right' : 'text-left',
+                  className,
+                )}
+              >
+                {headerHidden ? <span className="sr-only">{header}</span> : header}
+              </th>
             ))}
           </tr>
         </thead>

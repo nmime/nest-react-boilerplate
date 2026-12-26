@@ -1,4 +1,4 @@
-import { useErrorMessage, useI18n } from '@app/client';
+import { FormError, submitTo, useI18n, useUnsavedChanges, useZodForm } from '@app/client';
 import { type Broadcast, broadcastChannels, broadcastContentSchema } from '@app/contracts';
 import { localeNames, locales } from '@app/i18n';
 import {
@@ -14,9 +14,8 @@ import {
   Select,
   Textarea,
 } from '@app/ui';
-import { zodResolver } from '@hookform/resolvers/zod';
 import type { ReactNode } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 type Content = z.input<typeof broadcastContentSchema>;
@@ -31,42 +30,36 @@ export const contentOf = ({ title, body, channels, audience }: Broadcast): Conte
 
 interface BroadcastFormProps {
   content: Content;
-  /** Saves and returns the draft; a failure is shown inside the form. */
-  onSave: (content: Content) => Promise<Broadcast>;
+  /** Rejects when the draft could not be saved; the reason then comes back as `error`. */
+  onSave: (content: Content) => Promise<unknown>;
+  pending: boolean;
+  error: Error | null;
   /** Further buttons. They can only act on what is saved, so they learn whether anything is not. */
   actions?: (unsaved: boolean) => ReactNode;
 }
 
 const everyone = '*';
 
-export function BroadcastForm({ content, onSave, actions }: BroadcastFormProps) {
+export function BroadcastForm({ content, onSave, pending, error, actions }: BroadcastFormProps) {
   const { t } = useI18n();
-  const describe = useErrorMessage();
-  const { register, control, handleSubmit, reset, setError, formState } = useForm({
-    resolver: zodResolver(broadcastContentSchema),
-    defaultValues: content,
-  });
+  const form = useZodForm(broadcastContentSchema, content);
+  const { register, control, formState } = form;
   const [title, body] = useWatch({ control, name: ['title', 'body'] });
-  const { errors, isDirty, isSubmitting } = formState;
-  const save = handleSubmit(async (valid) => {
-    try {
-      reset(contentOf(await onSave(valid)));
-    } catch (error) {
-      setError('root', { message: describe(error) });
-    }
-  });
+  const { errors, isDirty } = formState;
+  useUnsavedChanges(isDirty);
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
       <Card>
-        <form noValidate onSubmit={save}>
+        <form noValidate onSubmit={submitTo(form, onSave)}>
           <CardContent className="grid gap-4">
-            <Field label={t('broadcast.title')} error={errors.title && t('broadcast.titleError')} required>
+            <FormError error={error} />
+            <Field label={t('broadcast.title')} error={errors.title?.message} required>
               <Input {...register('title')} />
             </Field>
             <Field
               label={t('broadcast.body')}
               hint={t('broadcast.bodyHint', { count: body.trim().length })}
-              error={errors.body && t('broadcast.bodyError')}
+              error={errors.body?.message}
               required
             >
               <Textarea rows={10} {...register('body')} />
@@ -114,14 +107,9 @@ export function BroadcastForm({ content, onSave, actions }: BroadcastFormProps) 
                 </Field>
               )}
             />
-            {errors.root && (
-              <p role="alert" className="text-destructive">
-                {errors.root.message}
-              </p>
-            )}
           </CardContent>
           <CardFooter>
-            <Button type="submit" variant={actions ? 'secondary' : 'primary'} pending={isSubmitting}>
+            <Button type="submit" variant={actions ? 'secondary' : 'primary'} pending={pending}>
               {t('broadcast.save')}
             </Button>
             {actions?.(isDirty)}

@@ -1,8 +1,7 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { authApi } from '@app/contracts';
 import { Button, Field, Input } from '@app/ui';
 import { Link, useLocation } from '@tanstack/react-router';
-import { FormError, useZodForm } from '../shared/forms';
 import { AuthCard } from './auth-layout';
 
 /** After registering, or when the confirmation link is needed again. */
@@ -11,7 +10,7 @@ export function InboxPage() {
   const email = useLocation({ select: ({ state }) => state.email });
   const resend = useApiMutation(authApi.resendVerification, { silentError: true });
   const { register, handleSubmit, formState } = useZodForm(authApi.resendVerification.schemas.body, {
-    defaultValues: { email: email ?? '' },
+    email: email ?? '',
   });
 
   return (

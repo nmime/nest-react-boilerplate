@@ -20,9 +20,8 @@ export function Toaster({ label, closeLabel }: ToasterProps) {
       duration={6000}
       closeButton
       gap={8}
-      offset={{ right: 24, bottom: 24 }}
-      // Above the bottom bar of the AppShell.
-      mobileOffset={{ left: 16, right: 16, bottom: 'calc(var(--safe-bottom) + 4.5rem)' }}
+      offset={{ right: 24, bottom: 'var(--toast-bottom)' }}
+      mobileOffset={{ left: 16, right: 16, bottom: 'var(--toast-bottom)' }}
       icons={{
         success: <CircleCheck className="size-4 text-success" />,
         error: <CircleAlert className="size-4 text-destructive" />,

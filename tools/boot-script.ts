@@ -3,7 +3,7 @@ import type { Plugin } from 'vite';
 
 /**
  * Serves self-contained functions as a small blocking script in front of everything else, so the page never flashes
- * the wrong theme. It is a file of its own because the content security policy allows no inline scripts.
+ * the wrong theme and libraries find their settings when they load. It is a file of its own because the content security policy allows no inline scripts.
  */
 export function bootScript(boots: readonly (() => void)[], base = '/'): Plugin {
   const source = boots.map((boot) => `(${boot})();`).join('\n');

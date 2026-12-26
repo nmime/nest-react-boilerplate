@@ -8,7 +8,7 @@ export interface Launch {
   fresh: boolean;
 }
 
-// src/boot.ts reads the same key.
+// boot-theme.ts reads the same key.
 const storageKey = 'telegram-launch';
 
 function readUsed(): string | null {
@@ -40,7 +40,7 @@ export function readLaunch(): Launch | null {
   return { raw, initData, language: languageOf(initData), fresh: raw !== used };
 }
 
-/** Call after the sign-in: a reload then keeps the session instead of sending the same launch data again. */
+/** Call once the API has accepted the data: a reload then keeps the session instead of sending the same launch data again. */
 export function markUsed({ raw }: Launch): void {
   try {
     sessionStorage.setItem(storageKey, raw);

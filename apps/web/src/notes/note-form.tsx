@@ -1,12 +1,12 @@
-import { useI18n } from '@app/client';
+import { FormError, submitTo, useI18n, useZodForm } from '@app/client';
 import { type Note, noteContentSchema } from '@app/contracts';
 import { Button, Card, CardContent, CardFooter, Field, Input, Textarea } from '@app/ui';
 import { Link } from '@tanstack/react-router';
 import { ChevronLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { z } from 'zod';
-import { FormError, useZodForm } from '../shared/forms';
-import { UnsavedGuard } from '../shared/unsaved-guard';
+import { useUnsaved } from '../shared/use-unsaved';
+import { useDraft } from './use-draft';
 
 export function BackToNotes() {
   const { t } = useI18n();
@@ -29,19 +29,14 @@ interface NoteFormProps {
 
 export function NoteForm({ note, onSave, pending, error, actions }: NoteFormProps) {
   const { t } = useI18n();
-  const { register, handleSubmit, reset, formState } = useZodForm(noteContentSchema, {
-    defaultValues: { title: note?.title ?? '', body: note?.body ?? '' },
-  });
-  const { errors, isDirty } = formState;
+  const form = useZodForm(noteContentSchema, { title: note?.title ?? '', body: note?.body ?? '' });
+  const { errors, isDirty } = form.formState;
+  const forgetDraft = useDraft(form, note?.id);
+  useUnsaved(isDirty, forgetDraft);
 
-  const submit = handleSubmit(async (content) => {
-    try {
-      await onSave(content);
-    } catch {
-      return;
-    }
-    // What is saved is the new starting point; what was typed meanwhile stays.
-    reset(content, { keepValues: true });
+  const submit = submitTo(form, async (content) => {
+    await onSave(content);
+    forgetDraft();
   });
 
   return (
@@ -50,10 +45,10 @@ export function NoteForm({ note, onSave, pending, error, actions }: NoteFormProp
         <CardContent className="grid gap-4">
           <FormError error={error} />
           <Field label={t('notes.field.title')} error={errors.title?.message}>
-            <Input autoComplete="off" {...register('title')} />
+            <Input autoComplete="off" {...form.register('title')} />
           </Field>
           <Field label={t('notes.field.body')} error={errors.body?.message}>
-            <Textarea rows={14} {...register('body')} />
+            <Textarea rows={14} {...form.register('body')} />
           </Field>
         </CardContent>
         <CardFooter>
@@ -64,7 +59,6 @@ export function NoteForm({ note, onSave, pending, error, actions }: NoteFormProp
           <div className="ml-auto">{actions}</div>
         </CardFooter>
       </Card>
-      <UnsavedGuard dirty={isDirty} />
     </form>
   );
 }

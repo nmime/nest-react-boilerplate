@@ -1,8 +1,7 @@
-import { useApiMutation, useI18n } from '@app/client';
+import { FormError, useApiMutation, useI18n, useZodForm } from '@app/client';
 import { authApi, meApi } from '@app/contracts';
-import { Button, Field, Input } from '@app/ui';
+import { Alert, Button, Field, Input } from '@app/ui';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { Alert, FormError, useZodForm } from '../shared/forms';
 import { AuthCard } from './auth-layout';
 
 const route = getRouteApi('/linked/reset-password');
@@ -14,9 +13,7 @@ export function ResetPage() {
   const reset = useApiMutation(authApi.resetPassword, { silentError: true, invalidates: [meApi.get] });
   const { register, handleSubmit, formState } = useZodForm(
     authApi.resetPassword.schemas.body.pick({ password: true }),
-    {
-      defaultValues: { password: '' },
-    },
+    { password: '' },
   );
 
   if (reset.isSuccess) {
@@ -49,7 +46,7 @@ export function ResetPage() {
           </Button>
         </form>
       ) : (
-        <Alert>{t('errors.token_invalid')}</Alert>
+        <Alert>{t('auth.badLink')}</Alert>
       )}
     </AuthCard>
   );

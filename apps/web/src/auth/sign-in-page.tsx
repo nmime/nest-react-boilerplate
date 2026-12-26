@@ -1,17 +1,16 @@
-import { useApiMutation, useI18n, useSession } from '@app/client';
+import { FormError, useApiMutation, useCodeMessage, useI18n, useSession, useZodForm } from '@app/client';
 import { authApi } from '@app/contracts';
-import { Button, Field, Input } from '@app/ui';
+import { Alert, Button, Field, Input } from '@app/ui';
 import { getRouteApi, Link } from '@tanstack/react-router';
-import { Alert, FormError, useZodForm } from '../shared/forms';
 import { AuthCard } from './auth-layout';
-import { ProviderButtons, useProviderErrorMessage } from './providers';
+import { ProviderButtons } from './providers';
 
 const route = getRouteApi('/guest/sign-in');
 
 export function SignInPage() {
   const { t } = useI18n();
   const search = route.useSearch();
-  const providerError = useProviderErrorMessage();
+  const providerError = useCodeMessage();
   const { status, refresh } = useSession();
   const login = useApiMutation(authApi.login, {
     silentError: true,
@@ -21,7 +20,8 @@ export function SignInPage() {
     },
   });
   const { register, handleSubmit, getValues, formState } = useZodForm(authApi.login.schemas.body, {
-    defaultValues: { email: '', password: '' },
+    email: '',
+    password: '',
   });
   const { errors } = formState;
 

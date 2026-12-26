@@ -1,4 +1,269 @@
-@import 'tailwindcss';
+/*
+ * The one stylesheet both apps import: Tailwind, the semantic tokens and the page defaults.
+ *
+ * Telegram opens the web app in webviews as old as Safari 15 and Chrome 100. For them:
+ * - Tailwind is imported without cascade layers; Safari before 15.4 drops everything inside `@layer`.
+ * - Colours are hex and every tint is a token of its own; oklch() and color-mix() are missing there.
+ */
+@import 'tailwindcss/theme.css';
+@import 'tailwindcss/preflight.css';
+
+/* What Tailwind registers with @property. Without it, or its layered fallback, borders and shadows disappear. */
+*,
+::before,
+::after,
+::backdrop {
+  --tw-border-style: solid;
+  --tw-content: '';
+  --tw-outline-style: solid;
+  --tw-shadow: 0 0 #0000;
+  --tw-inset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-inset-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-space-x-reverse: 0;
+  --tw-space-y-reverse: 0;
+  --tw-divide-x-reverse: 0;
+  --tw-divide-y-reverse: 0;
+}
 
 /* Tailwind scans the app that imports this file; the shared components live outside of it. */
 @source './';
+
+@custom-variant dark (&:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+
+  --background: #f4f6f7;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #eaeef0;
+  --accent: #e3e9ec;
+  --foreground: #141b1f;
+  --muted-foreground: #4d5a61;
+  --border: #d8dfe2;
+  --input: #738189;
+  --ring: #0b6a8a;
+  --overlay: #0d14188c;
+
+  --primary: #0a5f7c;
+  --primary-hover: #084d65;
+  --primary-foreground: #ffffff;
+  --primary-soft: #deeff5;
+  --destructive: #b3261e;
+  --destructive-hover: #951c15;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #fbe9e7;
+  --success: #17663c;
+  --success-soft: #e0f2e7;
+  --warning: #7d4d00;
+  --warning-soft: #fbefd5;
+
+  /* The lower edge that makes a filled button read as a key. */
+  --edge: #00000033;
+  --shade: #0d14181f;
+
+  /*
+   * Insets the page must keep clear of. env() is 0 in Android webviews, so Telegram's own values count too:
+   * the device inset plus the inset of Telegram's floating buttons.
+   */
+  --safe-top: max(
+    env(safe-area-inset-top, 0px),
+    calc(var(--tg-viewport-safe-area-inset-top, 0px) + var(--tg-viewport-content-safe-area-inset-top, 0px))
+  );
+  --safe-bottom: max(
+    env(safe-area-inset-bottom, 0px),
+    calc(var(--tg-viewport-safe-area-inset-bottom, 0px) + var(--tg-viewport-content-safe-area-inset-bottom, 0px))
+  );
+  --safe-left: max(env(safe-area-inset-left, 0px), var(--tg-viewport-safe-area-inset-left, 0px));
+  --safe-right: max(env(safe-area-inset-right, 0px), var(--tg-viewport-safe-area-inset-right, 0px));
+
+  /* Height of the visible page. */
+  --app-height: var(--tg-viewport-stable-height, 100vh);
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --app-height: var(--tg-viewport-stable-height, 100dvh);
+  }
+}
+
+.dark,
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --background: #0e1417;
+  --card: #151d21;
+  --popover: #1b252a;
+  --muted: #1f2a2f;
+  --accent: #25323a;
+  --foreground: #e6ecee;
+  --muted-foreground: #a0aeb5;
+  --border: #2b383f;
+  --input: #73848d;
+  --ring: #6cc0dc;
+  --overlay: #05080ab3;
+
+  --primary: #6cc0dc;
+  --primary-hover: #8dd0e7;
+  --primary-foreground: #06222c;
+  --primary-soft: #12323e;
+  --destructive: #f59a90;
+  --destructive-hover: #f9b5ad;
+  --destructive-foreground: #350b07;
+  --destructive-soft: #3c1b18;
+  --success: #7fcf9f;
+  --success-soft: #143324;
+  --warning: #e5b968;
+  --warning-soft: #372910;
+
+  --edge: #0000004d;
+  --shade: #00000080;
+}
+
+/* Only semantic colours, sizes and radii exist; the default Tailwind palette is switched off. */
+@theme inline {
+  --color-*: initial;
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-popover: var(--popover);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+
+  --shadow-*: initial;
+  --shadow-key: inset 0 -1px 0 var(--edge);
+  --shadow-raised: 0 1px 2px var(--shade);
+  --shadow-overlay: 0 2px 6px var(--shade), 0 16px 40px -8px var(--shade);
+}
+
+@theme {
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.015em;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-2xl--letter-spacing: -0.02em;
+
+  --animate-*: initial;
+  --animate-spin: spin 800ms linear infinite;
+  --animate-pulse: pulse 1.8s ease-in-out infinite;
+  --animate-fade-in: fade-in 140ms ease-out;
+  --animate-fade-out: fade-out 100ms ease-in forwards;
+  --animate-pop-in: pop-in 140ms ease-out;
+  --animate-slide-left: slide-left 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  --animate-slide-right: slide-right 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  --animate-slide-up: slide-up 200ms cubic-bezier(0.2, 0.8, 0.3, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.985);
+    }
+  }
+  @keyframes slide-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+*,
+::before,
+::after {
+  border-color: var(--border);
+}
+
+body {
+  min-height: var(--app-height);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+button:not(:disabled),
+[role='button'],
+label[for] {
+  cursor: pointer;
+}
+
+/* One focus ring for everything; components never restyle it. */
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background-color: var(--primary-soft);
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Last, so that without layers a utility still wins over everything above. */
+@tailwind utilities;

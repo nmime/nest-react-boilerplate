@@ -44,8 +44,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - run: docker compose up --detach --wait postgres redis
-      # One project at a time: they share the connections of one server.
-      - run: pnpm exec nx ${{ env.NX_SCOPE }} -t test:int --parallel=1
+      - run: pnpm exec nx ${{ env.NX_SCOPE }} -t test:int --parallel=3
 
   images-e2e:
     name: Images and browser tests
@@ -96,7 +95,7 @@ jobs:
       - name: Render the chart and validate the objects
         run: |
           helm template app deploy/helm --values deploy/helm/values.example.yaml > full.yaml
-          helm template app deploy/helm --set image.tag=ci,existingSecret=app,env.PUBLIC_URL=https://app.example.com > minimal.yaml
+          helm template app deploy/helm --set image.tag=ci,existingSecret=app,env.PUBLIC_URL=https://app.example.com,env.MAIL_FROM=no-reply@example.com > minimal.yaml
           cat full.yaml minimal.yaml | docker run --rm --interactive "$KUBECONFORM" -strict -summary
 
   history:

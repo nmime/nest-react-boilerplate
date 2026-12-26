@@ -45,6 +45,7 @@ ENTRYPOINT ["node", "--enable-source-maps", "--import", "./dist/instrumentation.
 CMD ["dist/api.js"]
 
 FROM workspace AS web-build
+COPY tools/boot-script.ts ./tools/
 COPY libs/frontend ./libs/frontend
 COPY apps/web ./apps/web
 COPY apps/admin ./apps/admin

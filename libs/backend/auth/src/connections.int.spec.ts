@@ -96,7 +96,7 @@ describe('ways to sign in', () => {
     const createLink = async (browser: Client) => {
       const url = new URL((await browser.send('POST', '/me/connections/telegram/link')).json().url);
       expect(url.origin + url.pathname).toBe('https://t.me/app_bot');
-      return url.searchParams.get('start') ?? '';
+      return url.searchParams.get('start')?.replace(/^link_/, '') ?? '';
     };
     const invalid = expect.objectContaining({ code: 'token_invalid' });
     const inUse = expect.objectContaining({ code: 'identity_in_use' });

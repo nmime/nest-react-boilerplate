@@ -21,6 +21,7 @@ x-backend: &backend
   environment:
     # Plain http and the seed command need the relaxed mode.
     NODE_ENV: test
+    LOG_LEVEL: info
     HOST: 0.0.0.0
     PUBLIC_URL: http://127.0.0.1:8080
     DATABASE_URL: postgresql://app:app@postgres:5432/app

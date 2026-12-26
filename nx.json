@@ -16,17 +16,12 @@
       "{workspaceRoot}/pnpm-workspace.yaml",
       "{workspaceRoot}/tsconfig.*.json",
       "{workspaceRoot}/.nvmrc"
-    ],
-    "viteEnv": [
-      {
-        "runtime": "node -p \"JSON.stringify(Object.entries(process.env).filter(([key]) => key.startsWith('VITE_')).sort())\""
-      }
     ]
   },
   "targetDefaults": {
     "build": {
       "cache": true,
-      "inputs": ["production", "^production", "viteEnv"],
+      "inputs": ["production", "^production"],
       "outputs": ["{projectRoot}/dist"]
     },
     "lint": {
@@ -47,7 +42,8 @@
       ]
     },
     "test:int": {
-      "cache": false
+      "cache": false,
+      "inputs": ["default", "^default", "{workspaceRoot}/vitest.int.config.ts", "{workspaceRoot}/compose.yaml"]
     }
   }
 }

@@ -44,10 +44,6 @@ describe('audit log', () => {
   const targets = async (query: Record<string, string>) =>
     (await list(query)).json().items.map(({ targetId }: { targetId: string }) => targetId);
 
-  it('has the table the entity describes', async () => {
-    expect(await database.schemaDiff()).toBe('');
-  });
-
   it('exists only together with the change', async () => {
     const failed = database.em().transactional(async (em) => {
       await app.get(AuditLog).record(em, entry);

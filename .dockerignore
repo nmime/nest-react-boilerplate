@@ -6,6 +6,7 @@
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
 !tools/package.json
+!tools/boot-script.ts
 !tsconfig.*.json
 **/node_modules
 **/dist

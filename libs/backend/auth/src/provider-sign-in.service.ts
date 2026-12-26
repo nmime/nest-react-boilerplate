@@ -53,7 +53,7 @@ export class ProviderSignInService {
       // The message only: these errors carry tokens' claims, which are personal data.
       const reason = cause instanceof Error ? cause.message : undefined;
       if (code !== 'internal')
-        this.logger.warn({ provider: callback.provider, code, reason }, 'Provider sign-in refused');
+        this.logger.warn('Provider sign-in refused', { provider: callback.provider, code, reason });
       return { location: flow?.sessionId ? this.inApp(returnTo, { error: code }) : this.signInPage(code, returnTo) };
     }
   }

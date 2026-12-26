@@ -43,6 +43,7 @@ args: {{ toJson . }}
 {{- if eq .app.image "backend" }}
 env:
   {{- $_ := required "env.PUBLIC_URL is required" $values.env.PUBLIC_URL }}
+  {{- $_ := required "env.MAIL_FROM is required" $values.env.MAIL_FROM }}
   {{- range $key, $value := $values.env }}
   - name: {{ $key }}
     value: {{ $value | toString | quote }}

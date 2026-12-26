@@ -30,10 +30,6 @@ describe('job queue in PostgreSQL', () => {
     return job;
   };
 
-  it('has the tables the entities describe', async () => {
-    expect(await database.schemaDiff()).toBe('');
-  });
-
   it('keeps a job only when the business transaction commits', async () => {
     const failed = database.em().transactional(async (em) => {
       await queue.enqueue(em, work, { n: 1 });

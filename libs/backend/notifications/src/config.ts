@@ -1,5 +1,5 @@
 import { productName } from '@app/contracts';
-import { type ConfigOf, defineConfig } from '@app/core';
+import { type ConfigOf, defineConfig, telegramBotToken } from '@app/core';
 import { z } from 'zod';
 
 /** Read by the worker only: everybody else just leaves jobs. */
@@ -11,10 +11,7 @@ export const notificationsConfig = defineConfig('notifications', ({ hardened }) 
     SMTP_URL: hardened ? url : url.default('smtp://localhost:51025'),
     MAIL_FROM: hardened ? from : from.default(`${productName} <no-reply@example.com>`),
     /** Without it Telegram messages fail for good. */
-    TELEGRAM_BOT_TOKEN: z
-      .string()
-      .regex(/^\d+:[\w-]+$/, 'must be a bot token')
-      .optional(),
+    TELEGRAM_BOT_TOKEN: telegramBotToken().optional(),
   };
 });
 export type NotificationsConfig = ConfigOf<typeof notificationsConfig>;

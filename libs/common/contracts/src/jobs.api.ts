@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { endpoint } from './endpoint';
-import { idSchema, isoDate } from './fields';
+import { idSchema, isoDate, textSchema } from './fields';
 import { page, pageQuery } from './pagination';
 
 export const jobStates = ['pending', 'running', 'done', 'dead'] as const;
@@ -27,7 +27,7 @@ export const jobsApi = {
     path: '/api/admin/jobs',
     access: 'jobs:read',
     summary: 'Background jobs, newest first',
-    query: pageQuery.extend({ state: jobStateSchema.optional(), name: z.string().trim().max(100).optional() }),
+    query: pageQuery.extend({ state: jobStateSchema.optional(), name: textSchema().trim().max(100).optional() }),
     response: page(jobSchema),
   }),
   stats: endpoint({

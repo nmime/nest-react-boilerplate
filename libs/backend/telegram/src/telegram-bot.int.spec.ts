@@ -1,6 +1,6 @@
 import { authEntities, TelegramAccounts, User } from '@app/auth';
 import { CoreModule, Redis } from '@app/core';
-import { DatabaseModule, newId } from '@app/database';
+import { DatabaseModule, newId, sql } from '@app/database';
 import { createTestDatabase, type TestDatabase } from '@app/database/testing';
 import { jobsEntities } from '@app/jobs';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -41,9 +41,9 @@ afterAll(async () => {
   await database?.close();
 });
 
-it('connects an account through its link once, then speaks and changes its language', async () => {
+it('connects an account through its link once and only after a confirmation, then speaks and changes its language', async () => {
   const id = newId();
-  await database.em().insert(User, { id, displayName: 'Ann', locale: 'ru', roles: ['user'] });
+  await database.em().insert(User, { id, email: 'ann@example.com', displayName: 'Ann', locale: 'ru', roles: ['user'] });
   telegram.results['getMe'] = { id: Date.now(), is_bot: true, first_name: 'Bot', username: 'test_bot' };
   const updates = app.get(UpdateProcessor);
   const { message, press } = fakeUpdates();
@@ -55,6 +55,9 @@ it('connects an account through its link once, then speaks and changes its langu
   const lastText = () => telegram.callsOf('sendMessage', 'editMessageText').at(-1)?.['text'];
 
   await updates.accept(message(start));
+  expect(lastText()).toContain('\n\nAnn\na***@example.com\n\n');
+  expect(await sql(database.em(), 'select id from user_identities')).toEqual([]);
+  await updates.accept(press(start.replace('/start link_', 'link:')));
   expect(lastText()).toBe(ru['link.done']);
   await updates.accept(message(start));
   expect(lastText()).toBe(ru['link.invalid']);

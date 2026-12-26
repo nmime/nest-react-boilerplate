@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { endpoint } from './endpoint';
-import { idSchema, isoDate, localeSchema } from './fields';
+import { idSchema, isoDate, localeSchema, textSchema } from './fields';
 import { page, pageQuery } from './pagination';
 
 export const broadcastStatuses = ['draft', 'sending', 'sent', 'canceled'] as const;
@@ -13,8 +13,8 @@ export type BroadcastChannel = z.output<typeof broadcastChannelSchema>;
 
 /** What an administrator writes. Title and text together fit into one Telegram message. */
 export const broadcastContentSchema = z.object({
-  title: z.string().trim().min(1).max(120),
-  body: z.string().trim().min(1).max(3500).describe('Plain text; line breaks are kept'),
+  title: textSchema().trim().min(1).max(120),
+  body: textSchema().trim().min(1).max(3500).describe('Plain text; line breaks are kept'),
   channels: z
     .array(broadcastChannelSchema)
     .min(1)

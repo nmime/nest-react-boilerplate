@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { endpoint } from './endpoint';
-import { idSchema, isoDate } from './fields';
+import { idSchema, isoDate, textSchema } from './fields';
 import { page, pageQuery } from './pagination';
 
 const snapshotSchema = z.record(z.string(), z.unknown());
@@ -29,9 +29,9 @@ export const auditApi = {
     summary: 'Recorded changes, newest first; every filter is an exact match',
     query: pageQuery.extend({
       actorId: idSchema.optional(),
-      action: z.string().trim().max(100).optional(),
-      targetType: z.string().trim().max(100).optional(),
-      targetId: z.string().trim().max(100).optional(),
+      action: textSchema().trim().max(100).optional(),
+      targetType: textSchema().trim().max(100).optional(),
+      targetId: textSchema().trim().max(100).optional(),
       from: z.iso.datetime({ offset: true }).optional(),
       to: z.iso.datetime({ offset: true }).optional(),
     }),

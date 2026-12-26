@@ -101,6 +101,9 @@ export function readInitData(initData: string, token: string): { user: TelegramU
   throw unauthorized(undefined, 'sign_in_failed');
 }
 
+/** `a***@example.com`: enough for the owner to recognise it. */
+export const maskEmail = (email: string) => email.replace(/^(.)[^@]*/, '$1***');
+
 /** Connects accounts to Telegram through the bot. */
 @Injectable()
 export class TelegramAccounts {
@@ -112,13 +115,23 @@ export class TelegramAccounts {
     @Inject(telegramAuthConfig.token) private readonly config: TelegramAuthConfig,
   ) {}
 
-  /** The link opens the bot, which receives `/start link_<token>` and calls `link`. */
+  /** The link opens the bot, which receives `/start link_<token>`, shows `preview` and calls `link`. */
   async createLink(userId: string): Promise<{ url: string; expiresAt: Date }> {
     if (!this.config.TELEGRAM_BOT_TOKEN) throw notFound();
     const name = await this.bot.get();
     if (!name) throw unavailable();
     const { token, expiresAt } = await this.unitOfWork.run((em) => this.tokens.issue(em, userId, 'link-telegram'));
     return { url: `https://t.me/${name}?start=link_${token}`, expiresAt };
+  }
+
+  /**
+   * Which account the link connects. The bot must ask before `link`: the link may come from somebody who wants the
+   * Telegram account of the person in an account of their own. Throws `token_invalid`; the token stays usable.
+   */
+  async preview(em: EntityManager, linkToken: string): Promise<{ displayName: string; email: string | null }> {
+    const { displayName, email } = await this.tokens.ownerOf(em, 'link-telegram', linkToken);
+    // In one line, so that a name cannot pretend to be more than a name.
+    return { displayName: displayName.replace(/\s+/g, ' '), email: email ? maskEmail(email) : null };
   }
 
   /**
@@ -129,7 +142,7 @@ export class TelegramAccounts {
     em: EntityManager,
     { linkToken, telegramUser }: { linkToken: string; telegramUser: TelegramUser },
   ): Promise<{ userId: string; displayName: string; locale: Locale }> {
-    const userId = await this.tokens.consume(em, 'link-telegram', linkToken);
+    const { id: userId } = await this.tokens.consume(em, 'link-telegram', linkToken);
     const { displayName, locale } = await this.identities.connect(em, userId, toExternal(telegramUser));
     return { userId, displayName, locale };
   }

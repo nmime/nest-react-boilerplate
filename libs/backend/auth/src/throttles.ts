@@ -13,6 +13,8 @@ export class AuthThrottles {
   async login(email: string, ip: string): Promise<void> {
     await this.throttle.hit(`login:ip:${clientKey(ip)}`, { limit: 100, windowMs: quarter });
     await this.throttle.hit(this.loginKey(email, ip), { limit: 10, windowMs: quarter });
+    // Guesses from many addresses at once. A success does not reset it, or the owner would reset it for the guesser.
+    await this.throttle.hit(`login:account:${email}`, { limit: 100, windowMs: hour });
   }
 
   loginSucceeded(email: string, ip: string): Promise<void> {

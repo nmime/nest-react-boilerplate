@@ -78,13 +78,14 @@ export function fakeTelegram() {
 
 /** Accounts by Telegram id. */
 function fakeAccounts(known: Record<number, Locale> = {}) {
-  const accounts: Pick<BotAccounts, 'localeOf' | 'setLocale' | 'link'> = {
+  const accounts: Pick<BotAccounts, 'localeOf' | 'setLocale' | 'preview' | 'link'> = {
     localeOf: async (id) => known[id] ?? null,
     async setLocale(id, locale) {
       if (!known[id]) return false;
       known[id] = locale;
       return true;
     },
+    preview: async () => ({ displayName: 'Ann B.', email: 'a***@example.com' }),
     link: async () => undefined,
   };
   return accounts;

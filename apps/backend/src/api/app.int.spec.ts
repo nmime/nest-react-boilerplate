@@ -55,6 +55,8 @@ describe('api', () => {
       (await app.inject('/api/docs')).statusCode,
     ];
     expect(await statuses()).toEqual([200, 200]);
+    const { components } = (await app.inject('/api/openapi.json')).json();
+    expect(components.securitySchemes.session.name).toBe('session');
     vi.stubEnv('NODE_ENV', 'production');
     expect(await statuses()).toEqual([404, 404]);
   });

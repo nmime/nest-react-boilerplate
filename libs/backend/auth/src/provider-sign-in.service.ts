@@ -69,7 +69,7 @@ export class ProviderSignInService {
   }
 
   private signInPage(error: string, returnTo: string): string {
-    const page = returnTo.startsWith('/admin/') ? '/admin/sign-in' : '/sign-in';
+    const page = /^\/admin(?:[/?#]|$)/.test(returnTo) ? '/admin/sign-in' : '/sign-in';
     return this.inApp(page, returnTo === '/' ? { error } : { error, returnTo });
   }
 

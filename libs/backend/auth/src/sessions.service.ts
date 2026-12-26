@@ -36,7 +36,6 @@ export class SessionsService {
     user: { id: string; credentialRevision: number },
     { ip, userAgent, previousToken }: Client,
   ): Promise<SignedIn> {
-    if (previousToken) await em.nativeDelete(Session, { tokenHash: hashToken(previousToken) });
     const token = newToken();
     await em.insert(Session, {
       id: newId(),
@@ -47,6 +46,8 @@ export class SessionsService {
       userAgent: userAgent?.slice(0, maxUserAgentLength),
       expiresAt: new Date(Date.now() + lifetimeDays * 86_400_000),
     });
+    // After the insert, which locks the account: the account first, then its rows, see `lockUser`.
+    if (previousToken) await em.nativeDelete(Session, { tokenHash: hashToken(previousToken) });
     return { userId: user.id, token };
   }
 

@@ -60,7 +60,7 @@ export class PasswordService {
   /** The link came by e-mail, so using it also confirms the address. */
   async reset({ token, password }: InputOf<typeof authApi.resetPassword>['body']): Promise<void> {
     await this.unitOfWork.run(async (em) => {
-      const user = await lockUser(em, await this.tokens.consume(em, 'reset-password', token));
+      const user = await this.tokens.consume(em, 'reset-password', token);
       user.emailVerifiedAt ??= new Date();
       await this.replace(em, user, password);
       await this.sessions.revokeAll(em, user.id);

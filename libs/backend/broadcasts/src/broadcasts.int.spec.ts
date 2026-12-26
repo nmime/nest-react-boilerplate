@@ -175,9 +175,7 @@ describe('broadcasts', { timeout: 60_000 }, () => {
     await startWorker();
     await until(id, { status: 'sent', deliveries: { total: 2, delivered: 2, failed: 0 } });
     expect(receivers()).toEqual(['ru1@example.com']);
-    expect(telegram.mock.calls).toMatchObject([
-      [{ chatId: 'ru-chat', locale: 'ru', data: { title: 'News', body: 'Hello' } }],
-    ]);
+    expect(telegram.mock.calls).toMatchObject([[{ chatId: 'ru-chat', title: 'News', body: 'Hello' }]]);
   });
 
   it('ends at once when the audience is empty', async () => {

@@ -55,9 +55,9 @@ export class DeliveryHandler extends JobHandler<typeof deliverJob> {
       [userId],
     );
     if (!user?.address) throw new PermanentFailure('The account has no address any more');
-    const message = { template: 'broadcast', data: { title, body }, locale: user.locale } as const;
-    if (channel === 'email') await this.messages.email({ ...message, id, to: user.address });
-    else await this.messages.telegram({ ...message, chatId: user.address, signal });
+    const { address, locale } = user;
+    if (channel === 'telegram') return this.messages.telegram({ chatId: address, title, body, signal });
+    await this.messages.email({ id, to: address, template: 'broadcast', data: { title, body }, locale });
   }
 
   /**

@@ -55,6 +55,6 @@ describe('e-mail templates', () => {
 });
 
 it('escapes Telegram messages', () => {
-  const { text } = renderTelegram('broadcast', { title: 'A < B', body: 'x\n<b>y</b> & z' });
+  const { text } = renderTelegram({ title: 'A < B', body: 'x\n<b>y</b> & z' });
   expect(text).toBe('<b>A &lt; B</b>\n\nx\n&lt;b&gt;y&lt;/b&gt; &amp; z');
 });

@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { textSchema } from './fields';
 
 /** Every list is newest first and pages forward by an opaque cursor. Extend it: `pageQuery.extend({ search })`. */
 export const pageQuery = z.object({
-  cursor: z.string().min(1).max(512).optional(),
+  cursor: textSchema().min(1).max(512).optional(),
   limit: z.coerce.number<number | string>().int().min(1).max(100).default(20),
 });
 export type PageQuery = z.output<typeof pageQuery>;

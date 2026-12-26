@@ -2,10 +2,11 @@ import type { IdentityProvider } from '@app/contracts';
 import { conflict, forbidden } from '@app/core';
 import { newId, UnitOfWork } from '@app/database';
 import type { Locale } from '@app/i18n';
-import { type EntityManager, UniqueConstraintViolationException } from '@mikro-orm/postgresql';
+import { type EntityManager, LockMode, UniqueConstraintViolationException } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { lockUser } from './accounts';
 import { type IdentityProfile, User, UserIdentity, UserPassword } from './entities';
+import { OneTimeTokens } from './one-time-tokens';
 import { type Client, SessionsService, type SignedIn } from './sessions.service';
 
 /** A person as a provider proved them to be. */
@@ -25,6 +26,7 @@ export class IdentitiesService {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly sessions: SessionsService,
+    private readonly tokens: OneTimeTokens,
   ) {}
 
   /** Signs in the account that has this identity; the first time, links it or creates an account. */
@@ -80,11 +82,14 @@ export class IdentitiesService {
       identity.profile = profile;
       return em.findOneOrFail(User, identity.userId);
     }
-    const existing = email ? await em.findOne(User, { email }) : null;
-    // Both sides must have proved the address: otherwise whoever typed it first would get into the other's account.
-    if (existing && !(emailVerified && existing.emailVerifiedAt)) throw forbidden(undefined, 'email_not_verified');
-    if (existing && (await em.count(UserIdentity, { userId: existing.id, provider })) > 0) {
-      throw conflict(undefined, 'identity_in_use');
+    const existing = email ? await em.findOne(User, { email }, { lockMode: LockMode.PESSIMISTIC_WRITE }) : null;
+    if (existing) {
+      if (!emailVerified) throw forbidden(undefined, 'email_not_verified');
+      const linked = await em.findOne(UserIdentity, { userId: existing.id, provider });
+      // Another first sign-in linked it while this one waited for the lock.
+      if (linked?.subject === subject) return existing;
+      if (linked) throw conflict(undefined, 'identity_in_use');
+      if (!existing.emailVerifiedAt) await this.claim(em, existing);
     }
     const user =
       existing ??
@@ -102,6 +107,18 @@ export class IdentitiesService {
     this.add(em, user.id, external);
     await em.flush();
     return user;
+  }
+
+  /**
+   * The provider proved the address, and nobody else ever did: the account goes to this person, without anything that
+   * whoever registered the address could still sign in with.
+   */
+  private async claim(em: EntityManager, user: User): Promise<void> {
+    await em.nativeDelete(UserPassword, { userId: user.id });
+    await this.tokens.revokeAll(em, user.id);
+    await this.sessions.revokeAll(em, user.id);
+    user.credentialRevision += 1;
+    user.emailVerifiedAt = new Date();
   }
 
   private add(em: EntityManager, userId: string, { provider, subject, profile }: ExternalAccount): void {

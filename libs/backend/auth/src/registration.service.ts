@@ -1,14 +1,15 @@
 import type { authApi, InputOf } from '@app/contracts';
+import { unauthorized } from '@app/core';
 import { newId, sql, UnitOfWork } from '@app/database';
 import type { Locale } from '@app/i18n';
 import { NotificationSender } from '@app/notifications';
-import type { EntityManager } from '@mikro-orm/postgresql';
+import { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable } from '@nestjs/common';
-import { lockUser } from './accounts';
 import { authConfig, type AuthConfig } from './config';
-import { hashPassword } from './credentials';
+import { hashPassword, verifyPassword } from './credentials';
 import { User, UserPassword } from './entities';
 import { OneTimeTokens } from './one-time-tokens';
+import { type Client, SessionsService, type SignedIn } from './sessions.service';
 import { AuthThrottles, inEvenTime } from './throttles';
 
 type Registration = InputOf<typeof authApi.register>['body'] & { locale: Locale };
@@ -18,7 +19,9 @@ type Registration = InputOf<typeof authApi.register>['body'] & { locale: Locale 
 export class RegistrationService {
   constructor(
     @Inject(authConfig.token) private readonly config: AuthConfig,
+    private readonly em: EntityManager,
     private readonly unitOfWork: UnitOfWork,
+    private readonly sessions: SessionsService,
     private readonly tokens: OneTimeTokens,
     private readonly notifications: NotificationSender,
     private readonly throttles: AuthThrottles,
@@ -63,11 +66,23 @@ export class RegistrationService {
     );
   }
 
-  async verify(token: string): Promise<void> {
-    await this.unitOfWork.run(async (em) => {
-      const user = await lockUser(em, await this.tokens.consume(em, 'verify-email', token));
+  /**
+   * Confirms the address and signs in. The link proves the address, the password proves that the account belongs to the
+   * same person: anybody could have registered the address before its owner. A wrong password leaves the link usable.
+   */
+  async confirm({ token, password }: InputOf<typeof authApi.verifyEmail>['body'], client: Client): Promise<SignedIn> {
+    const { id: userId, email } = await this.tokens.ownerOf(this.em, 'verify-email', token);
+    await this.throttles.login(email ?? userId, client.ip);
+    const stored = await this.em.findOne(UserPassword, { userId });
+    if (!(await verifyPassword(password, stored?.hash))) throw unauthorized(undefined, 'invalid_credentials');
+    const signedIn = await this.unitOfWork.run(async (em) => {
+      // A password changed since the check has deleted the token.
+      const user = await this.tokens.consume(em, 'verify-email', token);
       user.emailVerifiedAt ??= new Date();
+      return this.sessions.start(em, user, client);
     });
+    await this.throttles.loginSucceeded(email ?? userId, client.ip);
+    return signedIn;
   }
 
   private async sendVerification(

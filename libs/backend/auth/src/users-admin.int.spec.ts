@@ -82,6 +82,23 @@ describe('administration of users', () => {
     ]);
   });
 
+  it('can block an account while its owner opens a link', async () => {
+    const admin = await signedIn('admin', ['admin']);
+    for (let round = 0; round < 5; round += 1) {
+      const ann = await auth.addUser('ann');
+      const browser = auth.browser();
+      await browser.send('POST', '/auth/password/forgot', { email: ann.email });
+      const body = { token: await auth.mailToken(ann.email, 'reset-password'), password: 'reset password' };
+      const [blocked, reset] = await Promise.all([
+        admin.outcome('POST', `/admin/users/${ann.id}/block`, { reason }),
+        browser.outcome('POST', '/auth/password/reset', body),
+        browser.outcome('POST', '/auth/password/forgot', { email: ann.email }),
+      ]);
+      expect(blocked).toEqual([200]);
+      expect([[204], [400, 'token_invalid']]).toContainEqual(reset);
+    }
+  });
+
   it('lets nobody act on, or make, somebody stronger', async () => {
     const owner = await signedIn('owner', ['owner']);
     const admin = await signedIn('admin', ['admin']);

@@ -7,6 +7,7 @@ import {
   localeSchema,
   newPasswordSchema,
   returnToSchema,
+  textSchema,
 } from './fields';
 import { identityProviderSchema, meSchema } from './me.api';
 
@@ -60,8 +61,9 @@ export const authApi = {
     method: 'POST',
     path: '/api/auth/email/verify',
     access: 'public',
-    summary: 'Confirm an address with the token from the e-mail',
-    body: z.object({ token: oneTimeTokenSchema }),
+    summary: 'Confirm an address with the token from the e-mail and the password of the account; signs in',
+    body: z.object({ token: oneTimeTokenSchema, password: currentPasswordSchema }),
+    response: meSchema,
   }),
   resendVerification: endpoint({
     method: 'POST',
@@ -101,11 +103,11 @@ export const authApi = {
     summary: 'The provider sends the browser here; answers with a redirect into the app',
     params: providerParams,
     query: z.object({
-      code: z.string().max(4096).optional(),
-      state: z.string().max(1024).optional(),
-      iss: z.string().max(1024).optional(),
-      error: z.string().max(256).optional(),
-      error_description: z.string().max(2048).optional(),
+      code: textSchema().max(4096).optional(),
+      state: textSchema().max(1024).optional(),
+      iss: textSchema().max(1024).optional(),
+      error: textSchema().max(256).optional(),
+      error_description: textSchema().max(2048).optional(),
     }),
   }),
   telegramMiniApp: endpoint({
@@ -113,7 +115,7 @@ export const authApi = {
     path: '/api/auth/telegram/mini-app',
     access: 'public',
     summary: 'Sign in with the signed launch data of the Telegram Mini App; sets the session cookie',
-    body: z.object({ initData: z.string().min(1).max(8192) }),
+    body: z.object({ initData: textSchema().min(1).max(8192) }),
     response: meSchema,
   }),
 };

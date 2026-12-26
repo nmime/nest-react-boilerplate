@@ -1,8 +1,8 @@
-import { ConfigError, type ConfigOf, defineConfig, flag } from '@app/core';
+import { ConfigError, type ConfigOf, defineConfig, flag, telegramBotToken } from '@app/core';
 import { z } from 'zod';
 
 export const telegramConfig = defineConfig('telegram bot', ({ hardened }) => ({
-  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]+$/, 'must look like 123456:letters-and-digits'),
+  TELEGRAM_BOT_TOKEN: telegramBotToken(),
   TELEGRAM_WEBHOOK_URL: z.url({ protocol: /^https$/, error: 'must be an https:// URL' }).optional(),
   TELEGRAM_WEBHOOK_SECRET: z
     .string()

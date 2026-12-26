@@ -84,7 +84,6 @@ export class Migration20261226000000Baseline extends Migration {
         user_id uuid not null,
         purpose text not null,
         token_hash text not null,
-        payload jsonb null,
         created_at timestamptz not null default now(),
         expires_at timestamptz not null,
         consumed_at timestamptz null,

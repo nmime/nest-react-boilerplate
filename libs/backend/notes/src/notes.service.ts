@@ -1,6 +1,6 @@
 import type { InputOf, notesApi } from '@app/contracts';
 import { notFound } from '@app/core';
-import { idFromCursor, newId, pageById } from '@app/database';
+import { containing, idFromCursor, newId, pageById } from '@app/database';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Injectable } from '@nestjs/common';
 import { Note } from './note.entity';
@@ -52,6 +52,3 @@ export class NotesService {
     if (removed === 0) throw notFound();
   }
 }
-
-/** The text itself anywhere in the column: `%`, `_` and `\` lose their special meaning. */
-const containing = (text: string) => `%${text.replace(/[\\%_]/g, '\\$&')}%`;

@@ -2,7 +2,7 @@
   "greeting": "Hello {displayName},",
   "link_hint": "If the button does not work, open this address in your browser:",
   "verify-email.subject": "Confirm your e-mail address",
-  "verify-email.text": "Confirm this address to finish setting up your {product} account.",
+  "verify-email.text": "Confirm this address and enter your password to finish setting up your {product} account.",
   "verify-email.action": "Confirm address",
   "verify-email.note": "If you did not create an account, ignore this e-mail.",
   "reset-password.subject": "Set a new password",

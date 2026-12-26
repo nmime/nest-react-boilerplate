@@ -21,6 +21,9 @@ class CookieController {
   @Post('clear') clear(@Res({ passthrough: true }) reply: FastifyReply) {
     this.cookies.clearSession(reply);
   }
+  @Post('name') name() {
+    return { name: this.cookies.sessionName };
+  }
   @Post('client') client(@Req() request: FastifyRequest) {
     return this.cookies.clientOf(request);
   }
@@ -46,7 +49,8 @@ describe('cookies', () => {
   };
 
   it('over https are bound to the host; the other kind of the same name goes away', async () => {
-    const { sent } = await start('https://app.example.com');
+    const { sent, post } = await start('https://app.example.com');
+    expect((await post('/name')).json()).toEqual({ name: '__Host-session' });
     const ordinary = '; Path=/; HttpOnly; Secure; SameSite=Lax';
     const embedded = '; Path=/; HttpOnly; Secure; Partitioned; SameSite=None';
     const removed = [

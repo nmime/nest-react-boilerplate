@@ -1,7 +1,7 @@
 import { sign } from '@tma.js/init-data-node';
 import { describe, expect, it, vi } from 'vitest';
 import { telegramAuthConfig } from './config';
-import { readInitData, TelegramBotName } from './telegram.service';
+import { maskEmail, readInitData, TelegramBotName } from './telegram.service';
 
 const token = '1:bot-token';
 const user = { id: 42, first_name: 'Ann', username: 'ann' };
@@ -28,6 +28,10 @@ describe('launch data of the Mini App', () => {
     const reordered = new URLSearchParams([...new URLSearchParams(initData)].toReversed()).toString();
     expect(readInitData(reordered, token).hash).toBe(readInitData(initData, token).hash);
   });
+});
+
+it('shows only the start and the domain of an address', () => {
+  expect(['ann@example.com', 'a@example.com'].map(maskEmail)).toEqual(['a***@example.com', 'a***@example.com']);
 });
 
 describe('name of the bot', () => {

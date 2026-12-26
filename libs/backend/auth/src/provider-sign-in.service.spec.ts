@@ -54,6 +54,18 @@ describe('callback of a provider', () => {
     );
   });
 
+  it.each([
+    ['/admin', '/admin/sign-in'],
+    ['/admin/users', '/admin/sign-in'],
+    ['/admin?tab=1', '/admin/sign-in'],
+    ['/admin#top', '/admin/sign-in'],
+    ['/administration', '/sign-in'],
+  ])('sends a failure of a sign-in for %s to %s', async (returnTo, page) => {
+    const { location } = await setup().finish({ provider: 'telegram', flow: { ...flow, returnTo } });
+    const { pathname, searchParams } = new URL(location);
+    expect([pathname, searchParams.get('returnTo')]).toEqual([page, returnTo]);
+  });
+
   it('never leaves the app', async () => {
     const { finish } = setup();
     expect((await finish({ flow: { ...flow, returnTo: '//evil.example.com' } })).location).toBe(

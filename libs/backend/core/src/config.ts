@@ -53,6 +53,13 @@ export const csv = (): z.ZodType<string[]> =>
         .filter(Boolean),
     );
 
+/** The token of @BotFather, for every module that talks to Telegram. */
+export const telegramBotToken = () =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d+:[\w-]+$/, 'must look like 123456:letters-and-digits');
+
 /** At least 32 characters. Hardened environments must set it, and not to the published development value. */
 export function secret(developmentValue: string, mode: { hardened: boolean }): z.ZodType<string> {
   const value = z.string().min(32, 'must have at least 32 characters');

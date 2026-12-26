@@ -1,4 +1,14 @@
-export { type Config, ConfigError, type ConfigOf, csv, defineConfig, flag, isHardened, secret } from './config';
+export {
+  type Config,
+  ConfigError,
+  type ConfigOf,
+  csv,
+  defineConfig,
+  flag,
+  isHardened,
+  secret,
+  telegramBotToken,
+} from './config';
 export { CoreModule } from './core.module';
 export * from './errors';
 export { HealthRegistry } from './health';

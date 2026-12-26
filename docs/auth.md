@@ -19,12 +19,21 @@ The sign-in page asks `GET /api/auth/options` which methods are on, so nothing i
 ## Accounts and identities
 
 An account may have a password and one identity per provider. The first sign-in with an unknown identity creates an
-account. If its address belongs to an existing account, the two are joined only when the provider **and** the account
-have confirmed that address. Otherwise the sign-in is refused with `email_not_verified`.
+account. When its address belongs to an existing account:
+
+- The provider has not confirmed the address: the sign-in is refused with `email_not_verified`.
+- Both have confirmed it: the identity is added to the account.
+- Only the provider has confirmed it: the person takes the account over. Its password, one-time links and sessions are
+  deleted, because anybody could have registered the address.
+
+For the same reason the link in the confirmation e-mail asks for the password of the account, and then signs in. A wrong
+password (`invalid_credentials`) leaves the link usable. Somebody who does not know the password uses "forgot password":
+a reset also confirms the address, replaces the password and ends all sessions and links.
 
 People link and unlink providers under Settings, Connections. The last way to sign in cannot be removed. With
-`TELEGRAM_BOT_TOKEN` set, Telegram is linked by a one-time link that opens the bot. That also allows the bot to write to
-the person.
+`TELEGRAM_BOT_TOKEN` set, Telegram is linked by a one-time link that opens the bot. The bot shows the name and the masked
+address of the account and connects it only after "Connect" is pressed, because the link may come from somebody else.
+Opening the bot also allows it to write to the person.
 
 Registration, "send again" and "forgot password" answer the same for known and unknown addresses. A known address gets an
 e-mail that says an account exists.
@@ -38,6 +47,7 @@ e-mail that says an account exists.
 - A new password raises `credential_revision` of the account. Sessions with an older number are invalid at once. A password
   change keeps the current session; a reset ends all of them.
 - Blocking an account deletes its sessions and its one-time links.
+- Code that changes an account together with its links, passwords or sessions locks the account first (`lockUser`).
 
 One-time links work once and only the newest one of its kind: 24 hours to confirm an address, 1 hour to reset a password,
 10 minutes to link Telegram.
@@ -47,11 +57,15 @@ One-time links work once and only the newest one of its kind: 24 hours to confir
 | What                      | Limit                                                    |
 | ------------------------- | -------------------------------------------------------- |
 | Password sign-in          | 10 per address and client, 100 per client, in 15 minutes |
+| Password sign-in          | 100 per address in one hour, also after a success        |
 | Requests that send e-mail | 5 per recipient, 30 per client, in one hour              |
 | Password change           | 10 per account in 15 minutes                             |
 | Every request to the api  | bursts of 300, then 30 per second per client and process |
 
-They are in `throttles.ts` of this library and `http/rate-limit.ts` of `@app/core`. All but the last one count in Redis.
+Confirming an address counts as a password sign-in. Somebody who uses up the limit of an address from many clients keeps its
+owner out for at most an hour too; sign-in with a provider still works.
+
+The limits are in `throttles.ts` of this library and `http/rate-limit.ts` of `@app/core`. All but the last one count in Redis.
 
 ## Roles and permissions
 

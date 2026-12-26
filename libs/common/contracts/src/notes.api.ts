@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { endpoint } from './endpoint';
-import { idSchema, isoDate, searchSchema } from './fields';
+import { idSchema, isoDate, searchSchema, textSchema } from './fields';
 import { page, pageQuery } from './pagination';
 
 export const noteSchema = z.object({
@@ -13,8 +13,8 @@ export const noteSchema = z.object({
 export type Note = z.output<typeof noteSchema>;
 
 export const noteContentSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  body: z.string().max(10_000).default(''),
+  title: textSchema().trim().min(1).max(200),
+  body: textSchema().max(10_000).default(''),
 });
 
 const noteParams = z.object({ id: idSchema });

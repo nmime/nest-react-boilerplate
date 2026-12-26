@@ -19,6 +19,8 @@ existingSecret: ''
 env:
   # Required: the public address of the web app. The ingress uses its host.
   PUBLIC_URL: ''
+  # Required: the sender of every e-mail, for example: Example <no-reply@example.com>
+  MAIL_FROM: ''
 
 podAnnotations: {}
 

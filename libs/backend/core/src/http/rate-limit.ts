@@ -50,7 +50,7 @@ export class RateLimiter {
       return 0;
     }
     // One line when a client starts to be limited, not one per refused request.
-    if (!bucket.limited) this.logger.warn({ client: key }, 'Rate limit reached');
+    if (!bucket.limited) this.logger.warn('Rate limit reached', { client: key });
     bucket.limited = true;
     return ((1 - bucket.tokens) / perSecond) * 1000;
   }

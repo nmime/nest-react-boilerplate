@@ -198,7 +198,8 @@ describe('broadcasts', { timeout: 60_000 }, () => {
         throw new Error('crash');
       });
     await expect(fanOut(id, queue)).rejects.toThrow('crash');
-    expect(await get(id)).toMatchObject({ status: 'sending', deliveries: { total: 500 } });
+    // The first 500 accounts include the author, who has no address.
+    expect(await get(id)).toMatchObject({ status: 'sending', deliveries: { total: 499 } });
     // Finished jobs give their key free, so only the cursor can prevent a second delivery.
     await sql(database.em(), `update jobs set state = 'done', finished_at = now() where name = 'broadcasts.deliver'`);
 

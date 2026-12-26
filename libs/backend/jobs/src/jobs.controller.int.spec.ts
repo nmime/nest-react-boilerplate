@@ -1,3 +1,4 @@
+import { auditEntities } from '@app/audit';
 import { permissionsOf } from '@app/contracts';
 import type { Principal } from '@app/core';
 import { createTestApp } from '@app/core/testing';
@@ -6,6 +7,8 @@ import { createTestDatabase, type TestDatabase } from '@app/database/testing';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { Job, jobsEntities } from './job.entity';
 import { JobsModule } from './jobs.module';
+
+const entities = [...jobsEntities, ...auditEntities];
 
 const owner: Principal = {
   userId: newId(),
@@ -20,9 +23,9 @@ describe('jobs admin API', () => {
   let app: Awaited<ReturnType<typeof createTestApp>>;
 
   beforeAll(async () => {
-    database = await createTestDatabase({ entities: jobsEntities });
+    database = await createTestDatabase({ entities });
     app = await createTestApp(
-      { imports: [DatabaseModule.forRoot({ entities: jobsEntities }), JobsModule] },
+      { imports: [DatabaseModule.forRoot({ entities }), JobsModule] },
       { principal: () => owner },
     );
   });

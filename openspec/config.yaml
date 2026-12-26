@@ -1,0 +1,10 @@
+schema: spec-driven
+
+context: |
+  Read AGENTS.md for the rules of this repository and docs/architecture.md for its shape.
+  Specs describe behaviour that users, clients or operators can observe. Names of classes and files do not belong in them.
+
+rules:
+  tasks:
+    - Say which spec file or integration test covers each requirement
+    - Update docs/ and .env.example in the same change

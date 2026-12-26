@@ -12,6 +12,8 @@ export default defineConfig({
     restoreMocks: true,
     unstubEnvs: true,
     testTimeout: 30_000,
+    // The worker looks for due jobs once a second, so the default of one second is a coin toss.
+    expect: { poll: { timeout: 10_000 } },
     hookTimeout: 120_000,
   },
 });

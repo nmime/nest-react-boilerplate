@@ -1,0 +1,21 @@
+{
+  "name": "@app/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@app/contracts": "workspace:*",
+    "@playwright/test": "catalog:"
+  },
+  "nx": {
+    "tags": [
+      "platform:app",
+      "layer:app"
+    ]
+  }
+}

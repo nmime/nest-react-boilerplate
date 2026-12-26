@@ -6,93 +6,48 @@
     "default": ["{projectRoot}/**/*", "sharedGlobals"],
     "production": [
       "default",
-      "!{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}",
-      "!{projectRoot}/**/?(*.)+(spec|test).[jt]s?(x)?(.snap)",
-      "!{projectRoot}/**/*.component-spec.[jt]s?(x)",
-      "!{projectRoot}/**/*.stories.@(ts|tsx|mdx)",
-      "!{projectRoot}/**/*.md",
-      "!{projectRoot}/tsconfig.spec.json",
-      "!{projectRoot}/vitest.config.mts",
-      "!{projectRoot}/vitest.config.[jt]s",
-      "!{projectRoot}/vitest.*.config.[cm]ts",
-      "!{projectRoot}/playwright.config.[jt]s",
-      "!{projectRoot}/playwright.config.[cm]ts",
-      "!{projectRoot}/src/test-setup.[jt]s",
-      "!{projectRoot}/test-setup.[jt]s"
+      "!{projectRoot}/**/*.spec.ts",
+      "!{projectRoot}/**/*.spec.tsx",
+      "!{projectRoot}/**/testing/**"
     ],
     "sharedGlobals": [
-      "{workspaceRoot}/tsconfig.base.json",
-      "{workspaceRoot}/tsconfig.lint.json",
-      "{workspaceRoot}/eslint.config.js",
       "{workspaceRoot}/package.json",
       "{workspaceRoot}/pnpm-lock.yaml",
       "{workspaceRoot}/pnpm-workspace.yaml",
-      "{workspaceRoot}/.npmrc",
-      "{workspaceRoot}/.nvmrc",
-      { "runtime": "node -p \"process.version+'-'+process.platform+'-'+process.arch\"" }
+      "{workspaceRoot}/tsconfig.*.json",
+      "{workspaceRoot}/.nvmrc"
+    ],
+    "viteEnv": [
+      {
+        "runtime": "node -p \"JSON.stringify(Object.entries(process.env).filter(([key]) => key.startsWith('VITE_')).sort())\""
+      }
     ]
   },
-  "plugins": [
-    {
-      "plugin": "@nx/eslint/plugin",
-      "options": {
-        "targetName": "lint"
-      }
-    },
-    {
-      "plugin": "./packages/tooling/src/plugins/typescript-typecheck.ts"
-    },
-    {
-      "plugin": "@nx/vite/plugin",
-      "options": {
-        "buildTargetName": "build",
-        "testTargetName": "test",
-        "serveTargetName": "serve",
-        "devTargetName": "dev",
-        "previewTargetName": "preview",
-        "serveStaticTargetName": "serve-static",
-        "typecheckTargetName": "typecheck",
-        "buildDepsTargetName": "build-deps",
-        "watchDepsTargetName": "watch-deps"
-      }
-    }
-  ],
   "targetDefaults": {
-    "@nx/js:tsc": {
+    "build": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["production", "^production"],
-      "options": {
-        "transformers": [
-          {
-            "name": "typescript-transform-paths/plugins/nx",
-            "options": {}
-          },
-          {
-            "name": "typescript-transform-paths/plugins/nx",
-            "options": {
-              "afterDeclarations": true
-            }
-          }
-        ]
-      }
-    }
-  },
-  "generators": {
-    "@nx/react": {
-      "application": {
-        "babel": true,
-        "style": "css",
-        "linter": "none",
-        "bundler": "vite"
-      },
-      "component": {
-        "style": "css"
-      },
-      "library": {
-        "style": "css",
-        "linter": "none"
-      }
+      "inputs": ["production", "^production", "viteEnv"],
+      "outputs": ["{projectRoot}/dist"]
+    },
+    "lint": {
+      "cache": true,
+      "inputs": ["default", "^default", "{workspaceRoot}/eslint.config.js"]
+    },
+    "typecheck": {
+      "cache": true,
+      "inputs": ["default", "^default"]
+    },
+    "test": {
+      "cache": true,
+      "inputs": [
+        "default",
+        "^default",
+        "{workspaceRoot}/vitest.config.ts",
+        "{workspaceRoot}/libs/frontend/vitest.config.ts"
+      ]
+    },
+    "test:int": {
+      "cache": false
     }
   }
 }

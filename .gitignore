@@ -1,109 +1,35 @@
-# Dependencies
-# No trailing slash: `pnpm nrb closure install` replaces the root and per-app
-# node_modules with symlinks into .nrb/closure, and a `node_modules/` pattern
-# matches only directories — so `git add -A` staged those symlinks.
-node_modules
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-# Build outputs
+# Dependencies and build output
+node_modules/
 dist/
-build/
-out/
-.next/
-.nuxt/
-.vuepress/dist/
-*.tsbuildinfo
-
-# Environment variables
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.staging
-.env.*.local
-
-# Cache directories
-.cache/
-.parcel-cache/
-apps/frontend/landing/.astro/
-apps/frontend/mobile/.expo/
-.npm/
-.yarn/cache/
-.pnpm-store/
-
-# Runtime data
-pids
-*.pid
-*.seed
-*.pid.lock
-
-# Coverage directory used by tools like istanbul
 coverage/
-*.lcov
-
-# nyc test coverage
-.nyc_output
-
-# Logs
-logs
+*.tsbuildinfo
 *.log
 
-# OS generated files
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# IDE files
-.idea/
-*.swp
-*.swo
-*~
-
-# VSCode
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-
-# Temporary files
-
-
-
-# test
-.playwright-mcp
-e2e-report/
-cucumber-report/
+# Tool caches and reports
+.nx/
+.cache/
+.pnpm-store/
 playwright-report/
 test-results/
-playwright/.cache/
-.stryker-tmp/
+vite.config.*.timestamp-*
 
-*storybook.log
-storybook-static
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
 
-# Track project-level Claude Code instructions (override global ~/.gitignore)
-!CLAUDE.md
-!**/CLAUDE.md
+# Editors and operating systems
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+*.swp
+*.bak
+*.orig
+*~
 
-# AI working artifacts (plans, specs) — local only
-
-.nx/
-.nrb/reference/
-.nrb/seed-state.json
-
-# Local database backups
-backups/
-
-.env.production
-docker/secrets/
-# Generated runtime secrets emitted for non-container runtimes (PM2).
-.env.pm2-secrets
-*-secrets.env
+# Local assistant settings
+.claude/settings.local.json

@@ -1,6 +1,5 @@
-import { isIPv6 } from 'node:net';
 import { setTimeout as pause } from 'node:timers/promises';
-import { Throttle } from '@app/core';
+import { clientKey, Throttle } from '@app/core';
 import { Injectable } from '@nestjs/common';
 
 const quarter = 15 * 60_000;
@@ -12,7 +11,7 @@ export class AuthThrottles {
   constructor(private readonly throttle: Throttle) {}
 
   async login(email: string, ip: string): Promise<void> {
-    await this.throttle.hit(`login:ip:${networkOf(ip)}`, { limit: 100, windowMs: quarter });
+    await this.throttle.hit(`login:ip:${clientKey(ip)}`, { limit: 100, windowMs: quarter });
     await this.throttle.hit(this.loginKey(email, ip), { limit: 10, windowMs: quarter });
   }
 
@@ -22,7 +21,7 @@ export class AuthThrottles {
 
   /** Before anything that sends an e-mail to an address somebody typed in. */
   async mail(email: string, ip: string): Promise<void> {
-    await this.throttle.hit(`mail:ip:${networkOf(ip)}`, { limit: 30, windowMs: hour });
+    await this.throttle.hit(`mail:ip:${clientKey(ip)}`, { limit: 30, windowMs: hour });
     await this.throttle.hit(`mail:to:${email}`, { limit: 5, windowMs: hour });
   }
 
@@ -32,14 +31,8 @@ export class AuthThrottles {
   }
 
   private loginKey(email: string, ip: string): string {
-    return `login:${networkOf(ip)}:${email}`;
+    return `login:${clientKey(ip)}:${email}`;
   }
-}
-
-/** One IPv6 customer owns a /64: its first four groups. An address that starts shorter has the rest as zeros. */
-export function networkOf(ip: string): string {
-  if (!isIPv6(ip) || ip.toLowerCase().startsWith('::ffff:')) return ip;
-  return `${ip.toLowerCase().split('::')[0]?.split(':').slice(0, 4).join(':')}::/64`;
 }
 
 const answerMs = 300;

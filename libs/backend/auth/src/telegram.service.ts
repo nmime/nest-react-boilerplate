@@ -5,7 +5,7 @@ import type { EntityManager } from '@mikro-orm/postgresql';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { parse, validate } from '@tma.js/init-data-node';
 import { z } from 'zod';
-import { authConfig, type AuthConfig } from './config';
+import { telegramAuthConfig, type TelegramAuthConfig } from './config';
 import { User, UserIdentity } from './entities';
 import { type ExternalAccount, IdentitiesService } from './identities.service';
 import { OneTimeTokens } from './one-time-tokens';
@@ -39,7 +39,7 @@ export class TelegramBotName {
   private loading?: Promise<void>;
   private retryAt = 0;
 
-  constructor(@Inject(authConfig.token) private readonly config: AuthConfig) {}
+  constructor(@Inject(telegramAuthConfig.token) private readonly config: TelegramAuthConfig) {}
 
   /** Null while Telegram is off or does not answer. */
   async get(): Promise<string | null> {
@@ -65,7 +65,7 @@ export class TelegramBotName {
 @Injectable()
 export class TelegramMiniApp {
   constructor(
-    @Inject(authConfig.token) private readonly config: AuthConfig,
+    @Inject(telegramAuthConfig.token) private readonly config: TelegramAuthConfig,
     private readonly redis: Redis,
     private readonly identities: IdentitiesService,
   ) {}
@@ -109,16 +109,16 @@ export class TelegramAccounts {
     private readonly identities: IdentitiesService,
     private readonly unitOfWork: UnitOfWork,
     private readonly bot: TelegramBotName,
-    @Inject(authConfig.token) private readonly config: AuthConfig,
+    @Inject(telegramAuthConfig.token) private readonly config: TelegramAuthConfig,
   ) {}
 
-  /** The link opens the bot, which receives `/start <token>` and calls `link`. */
+  /** The link opens the bot, which receives `/start link_<token>` and calls `link`. */
   async createLink(userId: string): Promise<{ url: string; expiresAt: Date }> {
     if (!this.config.TELEGRAM_BOT_TOKEN) throw notFound();
     const name = await this.bot.get();
     if (!name) throw unavailable();
     const { token, expiresAt } = await this.unitOfWork.run((em) => this.tokens.issue(em, userId, 'link-telegram'));
-    return { url: `https://t.me/${name}?start=${token}`, expiresAt };
+    return { url: `https://t.me/${name}?start=link_${token}`, expiresAt };
   }
 
   /**

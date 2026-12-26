@@ -1,4 +1,12 @@
-import { type AppQueryClient, ensureSession, type I18n, importWithRetry } from '@app/client';
+import {
+  type AppQueryClient,
+  ensureSession,
+  type I18n,
+  importWithRetry,
+  parseSearch,
+  searchOf,
+  stringifySearch,
+} from '@app/client';
 import { authApi, idSchema, notesApi, returnToSchema } from '@app/contracts';
 import {
   createRootRouteWithContext,
@@ -14,7 +22,6 @@ import type { ReactNode } from 'react';
 import { z } from 'zod';
 import { AuthLayout } from './auth/auth-layout';
 import { settingsTabs } from './settings/tabs';
-import { parseSearch, searchOf, stringifySearch } from './shared/search';
 import { SessionSync } from './shell/session-sync';
 import { Shell } from './shell/shell';
 import { Loading, NotFound, RouteError } from './shell/states';

@@ -19,7 +19,6 @@
     "@app/database": "workspace:*",
     "@app/i18n": "workspace:*",
     "@app/jobs": "workspace:*",
-    "@app/notifications": "workspace:*",
     "@mikro-orm/core": "catalog:",
     "@mikro-orm/postgresql": "catalog:",
     "@nestjs/common": "catalog:",

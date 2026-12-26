@@ -1,4 +1,12 @@
-import { type AppQueryClient, ensureSession, importWithRetry, type MessageKey } from '@app/client';
+import {
+  type AppQueryClient,
+  ensureSession,
+  importWithRetry,
+  type MessageKey,
+  parseSearch,
+  searchOf,
+  stringifySearch,
+} from '@app/client';
 import { auditApi, broadcastsApi, jobsApi, type Me, type Permission, returnToSchema, usersApi } from '@app/contracts';
 import {
   createRootRouteWithContext,
@@ -12,7 +20,6 @@ import {
 import { LayoutDashboard, ListChecks, type LucideIcon, Megaphone, ScrollText, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
-import { parseSearch, searchOf, stringifySearch } from './shared/search';
 import { ConsoleLayout } from './shell/console-layout';
 import { ForbiddenError, Loading, NotFound, RouteError } from './shell/states';
 

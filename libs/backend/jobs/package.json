@@ -13,6 +13,7 @@
     "test:int": "vitest run --config ../../../vitest.int.config.ts"
   },
   "dependencies": {
+    "@app/audit": "workspace:*",
     "@app/contracts": "workspace:*",
     "@app/core": "workspace:*",
     "@app/database": "workspace:*",

@@ -1,4 +1,4 @@
-import { AuthModule } from '@app/auth';
+import { AccountsModule } from '@app/auth';
 import { Redis } from '@app/core';
 import { Module } from '@nestjs/common';
 import { Bot } from 'grammy';
@@ -12,7 +12,7 @@ import { Webhook } from './webhook';
 
 /** The Telegram bot. Needs a process that serves HTTP (`bootstrapHttp`), because the webhook is a route. */
 @Module({
-  imports: [AuthModule],
+  imports: [AccountsModule],
   providers: [
     telegramConfig.provider,
     BotAccounts,

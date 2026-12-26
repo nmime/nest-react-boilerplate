@@ -1,9 +1,9 @@
 import type { z } from 'zod';
 
 /**
- * Search params of a route, checked with the query schema of an endpoint. A value the schema refuses is dropped, so
- * an old or mistyped link still opens the page. Dropped means present as undefined: the router lays the result over
- * the raw params. The page size is not part of the URL.
+ * Search params of a route, checked with a schema, usually the query of an endpoint. A value the schema refuses is
+ * dropped, so an old or mistyped link still opens the page. Dropped means present as undefined: the router lays the
+ * result over the raw params. The page size never comes from the URL.
  */
 export function searchOf<Schema extends z.ZodObject>(schema: Schema) {
   return (raw: Record<string, unknown>) => {

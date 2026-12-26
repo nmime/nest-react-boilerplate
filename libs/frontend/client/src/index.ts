@@ -8,6 +8,7 @@ export { type Catalogs, createI18n, defineCatalogs, type I18n } from './i18n/i18
 export { I18nProvider, type MessageKey, type Register, useFormatters, useI18n } from './i18n/i18n-provider';
 export { importWithRetry } from './import-with-retry';
 export { QueryBoundary, type QueryErrorProps, QueryViews } from './query-boundary';
+export { parseSearch, searchOf, stringifySearch } from './search-params';
 export { ensureSession, refreshSession, useSession } from './session/session';
 export { bootTheme } from './theme/boot-theme';
 export { type ThemePreference, useTheme } from './theme/use-theme';

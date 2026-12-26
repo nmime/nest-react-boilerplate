@@ -11,7 +11,6 @@ import {
 } from '@app/ui';
 import { Link } from '@tanstack/react-router';
 import { LogOut, Settings } from 'lucide-react';
-import { useState } from 'react';
 import { useTelegram } from '../telegram/use-telegram';
 import { useCurrentUser } from './current-user';
 import { LanguageItems, ThemeItems, useChangeLocale } from './preferences';
@@ -19,16 +18,9 @@ import { LanguageItems, ThemeItems, useChangeLocale } from './preferences';
 export function AccountMenu() {
   const { t } = useI18n();
   const { displayName, email } = useCurrentUser();
-  const { signOut } = useSession();
+  const { signOut, signingOut } = useSession();
   const language = useChangeLocale();
   const telegram = useTelegram();
-  const [leaving, setLeaving] = useState(false);
-
-  async function leave() {
-    setLeaving(true);
-    await signOut();
-    setLeaving(false);
-  }
 
   return (
     <DropdownMenu>
@@ -36,7 +28,7 @@ export function AccountMenu() {
         <Button
           variant="ghost"
           size="icon"
-          pending={leaving || language.pending}
+          pending={signingOut || language.pending}
           aria-label={t('account.menu')}
           className="-mr-1.5"
         >
@@ -65,7 +57,7 @@ export function AccountMenu() {
         {!telegram && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => void leave()}>
+            <DropdownMenuItem onSelect={() => void signOut()}>
               <LogOut aria-hidden />
               {t('account.signOut')}
             </DropdownMenuItem>

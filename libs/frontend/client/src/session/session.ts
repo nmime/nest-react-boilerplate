@@ -55,6 +55,7 @@ export function useSession() {
     error,
     can: (permission: Permission) => user?.permissions.includes(permission) ?? false,
     refresh: () => refreshSession(client),
+    signingOut: logout.isPending,
     /** Never rejects: a failure goes to the error policy and leaves the session as it is. */
     signOut: async () => {
       try {

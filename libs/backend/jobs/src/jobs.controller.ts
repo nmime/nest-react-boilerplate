@@ -1,6 +1,7 @@
 import { type InputOf, type Job as JobView, type JobState, jobsApi, jobStates } from '@app/contracts';
-import { conflict, Input, notFound, Route } from '@app/core';
-import { idFromCursor, pageById, sql } from '@app/database';
+import { AuditLog } from '@app/audit';
+import { conflict, CurrentUser, Input, notFound, type Principal, Route } from '@app/core';
+import { idFromCursor, pageById, sql, UnitOfWork } from '@app/database';
 import { EntityManager } from '@mikro-orm/postgresql';
 import { Controller } from '@nestjs/common';
 import { Job } from './job.entity';
@@ -9,7 +10,11 @@ type JobRow = Pick<Job, keyof JobView>;
 
 @Controller()
 export class JobsController {
-  constructor(private readonly em: EntityManager) {}
+  constructor(
+    private readonly em: EntityManager,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly audit: AuditLog,
+  ) {}
 
   @Route(jobsApi.list)
   async list(@Input() { query: { cursor, limit, state, name } }: InputOf<typeof jobsApi.list>) {
@@ -36,17 +41,20 @@ export class JobsController {
 
   /** Starts the count of attempts anew. Answers 409 as well when a newer job with the same key is waiting. */
   @Route(jobsApi.retry)
-  async retry(@Input() { params: { id } }: InputOf<typeof jobsApi.retry>) {
-    const [revived] = await sql(
-      this.em,
-      `update jobs set state = 'pending', attempts = 0, run_at = now(), finished_at = null
-       where id = ? and state = 'dead' returning id`,
-      [id],
-    );
-    const job = await this.em.findOne(Job, { id }, { exclude: ['payload'] });
-    if (!job) throw notFound();
-    if (!revived) throw conflict(undefined, 'job_not_retryable');
-    return toView(job);
+  retry(@Input() { params: { id } }: InputOf<typeof jobsApi.retry>, @CurrentUser() { userId }: Principal) {
+    return this.unitOfWork.run(async (em) => {
+      const [revived] = await sql(
+        em,
+        `update jobs set state = 'pending', attempts = 0, run_at = now(), finished_at = null
+         where id = ? and state = 'dead' returning id`,
+        [id],
+      );
+      const job = await em.findOne(Job, { id }, { exclude: ['payload'] });
+      if (!job) throw notFound();
+      if (!revived) throw conflict(undefined, 'job_not_retryable');
+      await this.audit.record(em, { actorId: userId, action: 'job.retried', targetType: 'job', targetId: id });
+      return toView(job);
+    });
   }
 }
 

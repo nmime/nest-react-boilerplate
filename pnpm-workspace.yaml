@@ -10,7 +10,7 @@ catalogMode: strict
 catalog:
   # Workspace tooling
   '@eslint/js': 10.0.1
-  '@nx/eslint-plugin': 23.3.3
+  '@nx/eslint-plugin': 24.1.1
   '@types/node': 24.19.5
   eslint: 10.17.0
   eslint-plugin-jsx-a11y: 6.10.2

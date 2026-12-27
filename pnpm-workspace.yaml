@@ -15,7 +15,7 @@ catalog:
   eslint: 10.17.0
   eslint-plugin-jsx-a11y: 6.10.2
   eslint-plugin-react-hooks: 7.1.1
-  nx: 23.3.3
+  nx: 24.1.1
   prettier: 3.10.3
   typescript: 6.0.3
   typescript-eslint: 8.77.0
